@@ -17,6 +17,7 @@ const AdminDashboard = () => {
     todayTransactions: 0,
     totalProfit: 0,
   })
+  const [pendingFunding, setPendingFunding] = useState([])
   const [transactions, setTransactions] = useState([])
   const [users, setUsers] = useState([])
   const [plans, setPlans] = useState([])
@@ -39,6 +40,7 @@ const AdminDashboard = () => {
     fetchTransactions()
     fetchUsers()
     fetchPlans()
+    fetchPendingFunding()
   }, [profile])
 
   const fetchStats = async () => {
@@ -100,6 +102,45 @@ const AdminDashboard = () => {
       .select('*')
       .order('network', { ascending: true })
     setPlans(data || [])
+  }
+  const fetchPendingFunding = async () => {
+    const { data } = await supabase
+      .from('transactions')
+      .select('*, profiles(full_name, phone, wallet_balance)')
+      .eq('type', 'wallet_funding')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+    setPendingFunding(data || [])
+  }
+  const handleCreditWallet = async (txn) => {
+    if (!window.confirm(`Credit ₦${parseFloat(txn.amount).toLocaleString()} to ${txn.profiles?.full_name}?`)) return
+
+    // Update wallet balance
+    const newBalance = parseFloat(txn.profiles?.wallet_balance || 0) + parseFloat(txn.amount)
+    await supabase
+      .from('profiles')
+      .update({ wallet_balance: newBalance })
+      .eq('id', txn.user_id)
+
+    // Update transaction status
+    await supabase
+      .from('transactions')
+      .update({ status: 'success' })
+      .eq('id', txn.id)
+
+    toast.success(`₦${parseFloat(txn.amount).toLocaleString()} credited to ${txn.profiles?.full_name}!`)
+    fetchPendingFunding()
+    fetchStats()
+  }
+
+  const handleRejectFunding = async (txnId) => {
+    if (!window.confirm('Reject this funding request?')) return
+    await supabase
+      .from('transactions')
+      .update({ status: 'failed' })
+      .eq('id', txnId)
+    toast.success('Funding request rejected')
+    fetchPendingFunding()
   }
 
   const handleAddPlan = async () => {
@@ -193,6 +234,7 @@ const AdminDashboard = () => {
   const tabs = [
     { id: 'overview', label: '📊 Overview' },
     { id: 'transactions', label: '💳 Transactions' },
+    { id: 'funding', label: '🏦 Funding' },
     { id: 'users', label: '👥 Users' },
     { id: 'plans', label: '📡 Data Plans' },
   ]
@@ -231,6 +273,7 @@ const AdminDashboard = () => {
 
       <div style={{ padding: '16px' }}>
 
+        
         {/* Overview Tab */}
         {activeTab === 'overview' && (
           <>
@@ -264,6 +307,59 @@ const AdminDashboard = () => {
                 </div>
               </div>
             ))}
+          </>
+        )}
+
+        {/* Funding Tab */}
+        {activeTab === 'funding' && (
+          <>
+            <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '12px' }}>
+              {pendingFunding.length} pending funding request{pendingFunding.length !== 1 ? 's' : ''}
+            </p>
+            {pendingFunding.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px', background: '#f0f5fb', borderRadius: '12px' }}>
+                <p style={{ fontSize: '24px', marginBottom: '8px' }}>✅</p>
+                <p style={{ fontSize: '14px', color: '#5a7fa8' }}>No pending funding requests</p>
+              </div>
+            ) : (
+              pendingFunding.map((txn) => (
+                <div key={txn.id} style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '12px', padding: '14px', marginBottom: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                    <div>
+                      <p style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246' }}>
+                        {txn.profiles?.full_name}
+                      </p>
+                      <p style={{ fontSize: '11px', color: '#5a7fa8' }}>
+                        {txn.profiles?.phone}
+                      </p>
+                      <p style={{ fontSize: '11px', color: '#5a7fa8' }}>
+                        {formatDate(txn.created_at)}
+                      </p>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <p style={{ fontSize: '20px', fontWeight: '700', color: '#0d2246' }}>
+                        ₦{parseFloat(txn.amount).toLocaleString()}
+                      </p>
+                      <p style={{ fontSize: '11px', color: '#5a7fa8' }}>
+                        Current bal: ₦{parseFloat(txn.profiles?.wallet_balance || 0).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      onClick={() => handleCreditWallet(txn)}
+                      style={{ flex: 1, background: '#e6f5ee', color: '#1a7f4b', border: 'none', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                      ✅ Credit Wallet
+                    </button>
+                    <button
+                      onClick={() => handleRejectFunding(txn.id)}
+                      style={{ flex: 1, background: '#fdecea', color: '#c0392b', border: 'none', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                      ❌ Reject
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </>
         )}
 
@@ -352,6 +448,8 @@ const AdminDashboard = () => {
               </div>
               <button className="btn-primary" onClick={handleAddPlan}>Add Plan</button>
             </div>
+
+            
 
             {/* Existing Plans */}
             <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px' }}>Existing Plans ({plans.length})</h3>
