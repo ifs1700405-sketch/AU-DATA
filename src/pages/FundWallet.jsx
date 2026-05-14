@@ -43,45 +43,78 @@ const FundWallet = () => {
         return
       }
 
-      // Fetch from Paystack using email
-      const response = await fetch(PAYSTACK_EDGE_URL, {
+      // No account yet — create one now
+      console.log('Creating DVA for:', profile?.email)
+
+      const nameParts = (profile?.full_name || '').trim().split(' ')
+      const firstName = nameParts[0]
+      const lastName = nameParts.slice(1).join(' ') || nameParts[0]
+
+      const response = await fetch('https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/hyper-processor', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Authorization': `Bearer sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9`,
         },
         body: JSON.stringify({
-          action: 'get_dva_by_email',
-          data: { email: profile?.email || user?.email }
+          action: 'assign_dva',
+          data: {
+            email: profile?.email || user?.email,
+            first_name: firstName,
+            last_name: lastName,
+            phone: profile?.phone,
+          }
         })
       })
 
       const result = await response.json()
-      console.log('DVA fetch result:', result)
+      console.log('DVA creation result:', result)
 
-      if (result?.data?.length > 0) {
-        const account = result.data[0]
-        const accountDetails = {
-          account_number: account.account_number,
-          bank_name: account.bank?.name,
-          account_name: account.account_name,
-        }
-        setVirtualAccount(accountDetails)
-
-        // Save to profile for future use
-        await supabase
-          .from('profiles')
-          .update({
-            virtual_account_number: account.account_number,
-            virtual_account_bank: account.bank?.name,
-            virtual_account_name: account.account_name,
+      if (result?.status === true) {
+        // DVA assigned — now fetch it
+        setTimeout(async () => {
+          const fetchResponse = await fetch('https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/hyper-processor', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9`,
+            },
+            body: JSON.stringify({
+              action: 'get_dva_by_email',
+              data: { email: profile?.email || user?.email }
+            })
           })
-          .eq('id', user.id)
+
+          const fetchResult = await fetchResponse.json()
+          console.log('DVA fetch result:', fetchResult)
+
+          if (fetchResult?.data?.length > 0) {
+            const account = fetchResult.data[0]
+            setVirtualAccount({
+              account_number: account.account_number,
+              bank_name: account.bank?.name,
+              account_name: account.account_name,
+            })
+
+            await supabase
+              .from('profiles')
+              .update({
+                virtual_account_number: account.account_number,
+                virtual_account_bank: account.bank?.name,
+                virtual_account_name: account.account_name,
+              })
+              .eq('id', user.id)
+          }
+          setLoadingAccount(false)
+        }, 3000)
+      } else {
+        console.log('DVA creation failed:', result)
+        setLoadingAccount(false)
       }
     } catch (error) {
-      console.log('Error fetching virtual account:', error)
+      console.log('Error:', error)
+      setLoadingAccount(false)
     }
-    setLoadingAccount(false)
   }
 
   const handleManualTransfer = async () => {
