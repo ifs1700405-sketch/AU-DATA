@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
+import { assignDedicatedAccount } from '../services/paystack'
 import toast from 'react-hot-toast'
 
 const Register = () => {
@@ -52,6 +53,21 @@ const Register = () => {
       setLoading(false)
       return
     }
+
+    // Split full name
+    const nameParts = form.full_name.trim().split(' ')
+    const firstName = nameParts[0]
+    const lastName = nameParts.slice(1).join(' ') || nameParts[0]
+
+    // Create Paystack DVA
+    const dvaResult = await assignDedicatedAccount({
+      email: form.email,
+      first_name: firstName,
+      last_name: lastName,
+      phone: form.phone,
+    })
+
+    console.log('DVA Result:', dvaResult)
 
     // Create profile
     const { error: profileError } = await supabase
