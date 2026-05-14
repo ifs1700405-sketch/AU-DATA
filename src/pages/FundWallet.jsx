@@ -2,8 +2,16 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
-import { getDedicatedAccount } from '../services/paystack'
 import toast from 'react-hot-toast'
+
+const BANK_DETAILS = {
+  bankName: 'Opay',
+  accountName: 'Ibrahim Funtua Sani',
+  accountNumber: '8169992202',
+}
+
+const PAYSTACK_EDGE_URL = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/paystack'
+const SUPABASE_KEY = 'sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9'
 
 const FundWallet = () => {
   const navigate = useNavigate()
@@ -13,6 +21,7 @@ const FundWallet = () => {
   const [loadingAccount, setLoadingAccount] = useState(true)
   const [virtualAccount, setVirtualAccount] = useState(null)
   const [method, setMethod] = useState('virtual')
+  const [transferred, setTransferred] = useState(false)
 
   const quickAmounts = [1000, 2000, 5000, 10000, 20000, 50000]
 
@@ -23,6 +32,7 @@ const FundWallet = () => {
   const fetchVirtualAccount = async () => {
     setLoadingAccount(true)
     try {
+      // Check if already saved in profile
       if (profile?.virtual_account_number) {
         setVirtualAccount({
           account_number: profile.virtual_account_number,
@@ -33,22 +43,32 @@ const FundWallet = () => {
         return
       }
 
-      // Fetch from Paystack
-      const result = await getDedicatedAccount({
-        customer_code: profile?.paystack_customer_code,
+      // Fetch from Paystack using email
+      const response = await fetch(PAYSTACK_EDGE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+        },
+        body: JSON.stringify({
+          action: 'get_dva_by_email',
+          data: { email: profile?.email || user?.email }
+        })
       })
 
+      const result = await response.json()
       console.log('DVA fetch result:', result)
 
       if (result?.data?.length > 0) {
         const account = result.data[0]
-        setVirtualAccount({
+        const accountDetails = {
           account_number: account.account_number,
           bank_name: account.bank?.name,
           account_name: account.account_name,
-        })
+        }
+        setVirtualAccount(accountDetails)
 
-        // Save to profile
+        // Save to profile for future use
         await supabase
           .from('profiles')
           .update({
@@ -80,8 +100,33 @@ const FundWallet = () => {
       description: `Wallet funding request - ₦${parseFloat(amount).toLocaleString()}`,
     })
     setLoading(false)
-    toast.success('Transfer recorded! Your wallet will be credited shortly.')
-    navigate('/dashboard')
+    setTransferred(true)
+  }
+
+  if (transferred) {
+    return (
+      <div className="app-container">
+        <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button onClick={() => navigate('/dashboard')} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>←</button>
+          <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>Fund Wallet</h2>
+        </div>
+        <div style={{ padding: '30px 20px', textAlign: 'center' }}>
+          <div style={{ fontSize: '60px', marginBottom: '16px' }}>⏳</div>
+          <h3 style={{ fontSize: '20px', fontWeight: '700', color: '#0d2246', marginBottom: '8px' }}>Transfer Submitted!</h3>
+          <p style={{ fontSize: '14px', color: '#5a7fa8', marginBottom: '20px' }}>
+            Your wallet will be credited within 5-15 minutes after we confirm your transfer of ₦{parseFloat(amount).toLocaleString()}
+          </p>
+          <div style={{ background: '#fff5e0', border: '1px solid #f5d78e', borderRadius: '12px', padding: '14px', marginBottom: '24px' }}>
+            <p style={{ fontSize: '13px', color: '#b07c00' }}>
+              ⚠️ Make sure you transferred exactly <strong>₦{parseFloat(amount).toLocaleString()}</strong> to avoid delays
+            </p>
+          </div>
+          <button className="btn-primary" onClick={() => navigate('/dashboard')}>
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -93,7 +138,6 @@ const FundWallet = () => {
 
       <div style={{ padding: '20px 16px' }}>
 
-        {/* Balance */}
         <div style={{ background: 'linear-gradient(135deg, #0d2246 0%, #1e3a5f 100%)', borderRadius: '16px', padding: '20px', marginBottom: '24px', textAlign: 'center' }}>
           <p style={{ color: '#7aa3cc', fontSize: '12px', marginBottom: '6px' }}>Current Balance</p>
           <h1 style={{ color: '#ffffff', fontSize: '28px', fontWeight: '700' }}>
@@ -101,26 +145,21 @@ const FundWallet = () => {
           </h1>
         </div>
 
-        {/* Method Tabs */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px' }}>
-          <button
-            onClick={() => setMethod('virtual')}
-            style={{ background: method === 'virtual' ? '#0d2246' : '#f0f5fb', color: method === 'virtual' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
+          <button onClick={() => setMethod('virtual')} style={{ background: method === 'virtual' ? '#0d2246' : '#f0f5fb', color: method === 'virtual' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
             🏦 Virtual Account
           </button>
-          <button
-            onClick={() => setMethod('manual')}
-            style={{ background: method === 'manual' ? '#0d2246' : '#f0f5fb', color: method === 'manual' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
+          <button onClick={() => setMethod('manual')} style={{ background: method === 'manual' ? '#0d2246' : '#f0f5fb', color: method === 'manual' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
             📱 Manual Transfer
           </button>
         </div>
 
-        {/* Virtual Account Section */}
+        {/* Virtual Account */}
         {method === 'virtual' && (
           <>
             {loadingAccount ? (
               <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '12px', marginBottom: '20px' }}>
-                <p style={{ fontSize: '13px', color: '#5a7fa8' }}>Loading your account details...</p>
+                <p style={{ fontSize: '13px', color: '#5a7fa8' }}>⏳ Loading your account details...</p>
               </div>
             ) : virtualAccount ? (
               <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
@@ -156,27 +195,52 @@ const FundWallet = () => {
             ) : (
               <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '12px', marginBottom: '20px' }}>
                 <p style={{ fontSize: '24px', marginBottom: '8px' }}>⚠️</p>
-                <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>
-                  Account Not Ready
+                <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Not Ready Yet</p>
+                <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>
+                  Your dedicated account is being created. This usually takes a few minutes after registration.
                 </p>
-                <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '12px' }}>
-                  Your virtual account is being set up. Please try again in a few minutes.
-                </p>
-                <button
-                  onClick={fetchVirtualAccount}
-                  className="btn-primary">
-                  Refresh
+                <button onClick={fetchVirtualAccount} className="btn-primary">
+                  🔄 Refresh
                 </button>
+                <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '12px' }}>
+                  While waiting, use Manual Transfer below
+                </p>
               </div>
             )}
           </>
         )}
 
-        {/* Manual Transfer Section */}
+        {/* Manual Transfer */}
         {method === 'manual' && (
           <>
+            <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
+              <p style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246', marginBottom: '12px' }}>
+                🏦 Transfer to this account:
+              </p>
+              <div style={{ background: '#ffffff', borderRadius: '10px', padding: '14px', marginBottom: '12px' }}>
+                {[
+                  { label: 'Bank Name', value: BANK_DETAILS.bankName },
+                  { label: 'Account Name', value: BANK_DETAILS.accountName },
+                  { label: 'Account Number', value: BANK_DETAILS.accountNumber },
+                ].map((item) => (
+                  <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #f0f5fb' }}>
+                    <span style={{ fontSize: '12px', color: '#5a7fa8' }}>{item.label}</span>
+                    <span style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246' }}>{item.value}</span>
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(BANK_DETAILS.accountNumber)
+                  toast.success('Account number copied!')
+                }}
+                style={{ width: '100%', background: '#0d2246', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                📋 Copy Account Number
+              </button>
+            </div>
+
             <div className="input-group">
-              <label>Enter Amount (₦)</label>
+              <label>Enter Amount You Transferred (₦)</label>
               <input
                 type="number"
                 placeholder="e.g. 5000"
@@ -185,6 +249,7 @@ const FundWallet = () => {
                 style={{ fontSize: '20px', textAlign: 'center', fontWeight: '600' }}
               />
             </div>
+
             <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '10px', fontWeight: '500' }}>Quick Select</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '20px' }}>
               {quickAmounts.map((amt) => (
@@ -196,11 +261,13 @@ const FundWallet = () => {
                 </button>
               ))}
             </div>
+
             <div style={{ background: '#fff5e0', border: '1px solid #f5d78e', borderRadius: '10px', padding: '12px', marginBottom: '20px' }}>
               <p style={{ fontSize: '12px', color: '#b07c00' }}>
-                ⚠️ After transferring, click the button below. Your wallet will be credited within 5-15 minutes after confirmation.
+                ⚠️ After transferring, click below. Your wallet will be credited within 5-15 minutes.
               </p>
             </div>
+
             <button
               className="btn-primary"
               onClick={handleManualTransfer}
@@ -210,7 +277,6 @@ const FundWallet = () => {
             </button>
           </>
         )}
-
       </div>
     </div>
   )
