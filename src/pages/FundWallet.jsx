@@ -11,7 +11,6 @@ const BANK_DETAILS = {
 }
 
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
-const SUPABASE_KEY = 'sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9'
 
 const FundWallet = () => {
   const navigate = useNavigate()
@@ -20,6 +19,7 @@ const FundWallet = () => {
   const [loading, setLoading] = useState(false)
   const [loadingAccount, setLoadingAccount] = useState(true)
   const [virtualAccount, setVirtualAccount] = useState(null)
+  const [accountPending, setAccountPending] = useState(false)
   const [method, setMethod] = useState('virtual')
   const [transferred, setTransferred] = useState(false)
 
@@ -67,30 +67,46 @@ const FundWallet = () => {
       const result = await response.json()
       console.log('Virtual account result:', result)
 
-      if (result?.status === 'success' && result?.bankAccounts?.length > 0) {
-        const account = result.bankAccounts[0]
-        const accountDetails = {
-          account_number: account.accountNumber,
-          bank_name: account.bankName,
-          account_name: account.accountName,
+      if (result?.status === 'success') {
+        if (result?.bankAccounts?.length > 0) {
+          const account = result.bankAccounts[0]
+          const accountDetails = {
+            account_number: account.accountNumber,
+            bank_name: account.bankName,
+            account_name: account.accountName,
+          }
+          setVirtualAccount(accountDetails)
+          await supabase
+            .from('profiles')
+            .update({
+              virtual_account_number: account.accountNumber,
+              virtual_account_bank: account.bankName,
+              virtual_account_name: account.accountName,
+            })
+            .eq('id', user.id)
+          await refreshProfile()
+        } else {
+          setAccountPending(true)
         }
-        setVirtualAccount(accountDetails)
-
-        await supabase
-          .from('profiles')
-          .update({
-            virtual_account_number: account.accountNumber,
-            virtual_account_bank: account.bankName,
-            virtual_account_name: account.accountName,
-          })
-          .eq('id', user.id)
-
-        await refreshProfile()
-      } else {
-        console.log('Virtual account creation failed:', result)
       }
     } catch (error) {
       console.log('Error:', error)
+    }
+    setLoadingAccount(false)
+  }
+
+  const checkAccountReady = async () => {
+    setLoadingAccount(true)
+    await refreshProfile()
+    if (profile?.virtual_account_number) {
+      setVirtualAccount({
+        account_number: profile.virtual_account_number,
+        bank_name: profile.virtual_account_bank,
+        account_name: profile.virtual_account_name,
+      })
+      setAccountPending(false)
+    } else {
+      toast('Account still being set up. Please wait a moment.', { icon: '⏳' })
     }
     setLoadingAccount(false)
   }
@@ -170,6 +186,20 @@ const FundWallet = () => {
                 <p style={{ fontSize: '13px', color: '#5a7fa8' }}>⏳ Setting up your personal account...</p>
                 <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '6px' }}>This may take a few seconds</p>
               </div>
+            ) : accountPending ? (
+              <div style={{ textAlign: 'center', padding: '30px', background: '#fff5e0', borderRadius: '12px', marginBottom: '20px', border: '1px solid #f5d78e' }}>
+                <p style={{ fontSize: '24px', marginBottom: '8px' }}>⏳</p>
+                <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Being Created</p>
+                <p style={{ fontSize: '12px', color: '#b07c00', marginBottom: '16px' }}>
+                  Your dedicated account is being set up. This usually takes 1-5 minutes. Click the button below to check if it's ready.
+                </p>
+                <button onClick={checkAccountReady} className="btn-primary">
+                  🔄 Check Again
+                </button>
+                <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '12px' }}>
+                  Or use Manual Transfer below while waiting
+                </p>
+              </div>
             ) : virtualAccount ? (
               <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
                 <p style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246', marginBottom: '12px' }}>
@@ -205,13 +235,8 @@ const FundWallet = () => {
               <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '12px', marginBottom: '20px' }}>
                 <p style={{ fontSize: '24px', marginBottom: '8px' }}>⚠️</p>
                 <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Not Ready</p>
-                <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>
-                  Could not create your virtual account. Please try again.
-                </p>
+                <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>Could not create your virtual account. Please try again.</p>
                 <button onClick={fetchVirtualAccount} className="btn-primary">🔄 Try Again</button>
-                <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '12px' }}>
-                  Or use Manual Transfer below
-                </p>
               </div>
             )}
           </>
