@@ -44,11 +44,13 @@ const FundWallet = () => {
 
       console.log('Creating virtual account for:', profile?.email)
 
+      const { data: { session } } = await supabase.auth.getSession()
+
       const response = await fetch(SIF_API, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Authorization': `Bearer ${session?.access_token}`,
         },
         body: JSON.stringify({
           action: 'create_virtual_account',

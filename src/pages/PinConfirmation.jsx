@@ -14,11 +14,12 @@ const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
 const SUPABASE_KEY = 'sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9'
 
 const callAPI = async (action, data) => {
+  const { data: { session } } = await supabase.auth.getSession()
   const response = await fetch(SIF_API, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Authorization': `Bearer ${session?.access_token}`,
     },
     body: JSON.stringify({ action, data })
   })
