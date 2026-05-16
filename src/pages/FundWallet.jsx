@@ -43,12 +43,8 @@ const FundWallet = () => {
         return
       }
 
-      // No account yet — create one now
-      console.log('Creating DVA for:', profile?.email)
-
-      const nameParts = (profile?.full_name || '').trim().split(' ')
-      const firstName = nameParts[0]
-      const lastName = nameParts.slice(1).join(' ') || nameParts[0]
+      // Create virtual account via PaymentPoint
+      console.log('Creating PP virtual account for:', profile?.email)
 
       const response = await fetch('https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/hyper-processor', {
         method: 'POST',
@@ -57,64 +53,45 @@ const FundWallet = () => {
           'Authorization': `Bearer sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9`,
         },
         body: JSON.stringify({
-          action: 'assign_dva',
+          action: 'pp_create_virtual_account',
           data: {
             email: profile?.email || user?.email,
-            first_name: firstName,
-            last_name: lastName,
+            name: profile?.full_name,
             phone: profile?.phone,
           }
         })
       })
 
       const result = await response.json()
-      console.log('DVA creation result:', result)
+      console.log('PP Virtual Account result:', result)
 
-      if (result?.status === true) {
-        // DVA assigned — now fetch it
-        setTimeout(async () => {
-          const fetchResponse = await fetch('https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/hyper-processor', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9`,
-            },
-            body: JSON.stringify({
-              action: 'get_dva_by_email',
-              data: { email: profile?.email || user?.email }
-            })
+      if (result?.status === 'success' && result?.bankAccounts?.length > 0) {
+        const account = result.bankAccounts[0]
+
+        setVirtualAccount({
+          account_number: account.accountNumber,
+          bank_name: account.bankName,
+          account_name: account.accountName,
+        })
+
+        // Save to profile
+        await supabase
+          .from('profiles')
+          .update({
+            virtual_account_number: account.accountNumber,
+            virtual_account_bank: account.bankName,
+            virtual_account_name: account.accountName,
           })
+          .eq('id', user.id)
 
-          const fetchResult = await fetchResponse.json()
-          console.log('DVA fetch result:', fetchResult)
-
-          if (fetchResult?.data?.length > 0) {
-            const account = fetchResult.data[0]
-            setVirtualAccount({
-              account_number: account.account_number,
-              bank_name: account.bank?.name,
-              account_name: account.account_name,
-            })
-
-            await supabase
-              .from('profiles')
-              .update({
-                virtual_account_number: account.account_number,
-                virtual_account_bank: account.bank?.name,
-                virtual_account_name: account.account_name,
-              })
-              .eq('id', user.id)
-          }
-          setLoadingAccount(false)
-        }, 3000)
+        await refreshProfile()
       } else {
-        console.log('DVA creation failed:', result)
-        setLoadingAccount(false)
+        console.log('PP Virtual account creation failed:', result)
       }
     } catch (error) {
-      console.log('Error:', error)
-      setLoadingAccount(false)
+      console.log('Error creating virtual account:', error)
     }
+    setLoadingAccount(false)
   }
 
   const handleManualTransfer = async () => {
