@@ -10,8 +10,20 @@ const formatPhone = (phone) => {
   return '234' + phone
 }
 
-const EDGE_FUNCTION_URL = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/clever-action'
+const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
 const SUPABASE_KEY = 'sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9'
+
+const callAPI = async (action, data) => {
+  const response = await fetch(SIF_API, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+    },
+    body: JSON.stringify({ action, data })
+  })
+  return response.json()
+}
 
 const PinConfirmation = () => {
   const navigate = useNavigate()
@@ -74,26 +86,15 @@ const PinConfirmation = () => {
 
   const processAirtime = async (reference) => {
     try {
-      const formattedPhone = formatPhone(transactionData.phone)
-
-      const response = await fetch(EDGE_FUNCTION_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${SUPABASE_KEY}`,
-        },
-        body: JSON.stringify({
-          type: 'airtime',
-          phone: formattedPhone,
-          network: transactionData.network,
-          amount: parseFloat(transactionData.amount),
-        })
+      const result = await callAPI('buy_airtime', {
+        phone: formatPhone(transactionData.phone),
+        network: transactionData.network,
+        amount: parseFloat(transactionData.amount),
+        reference,
       })
 
-      const smeResult = await response.json()
-      console.log('SMEPlug airtime response:', smeResult)
-
-      const isSuccess = smeResult.status === true
+      console.log('Airtime result:', result)
+      const isSuccess = result.status === true
 
       if (isSuccess) {
         await supabase
@@ -110,7 +111,7 @@ const PinConfirmation = () => {
           phone_number: transactionData.phone,
           amount: transactionData.amount,
           status: 'success',
-          reference: reference,
+          reference,
           description: transactionData.description,
         })
 
@@ -124,40 +125,28 @@ const PinConfirmation = () => {
           phone_number: transactionData.phone,
           amount: transactionData.amount,
           status: 'failed',
-          reference: reference,
+          reference,
           description: transactionData.description,
         })
-
-        goToResult(false, smeResult.msg || 'Airtime purchase failed. Your wallet was not debited.')
+        goToResult(false, result.msg || 'Airtime purchase failed. Your wallet was not debited.')
       }
     } catch (error) {
       console.log('Airtime error:', error)
-      goToResult(false, 'Network error. Your wallet was not debited. Please try again.')
+      goToResult(false, 'Network error. Your wallet was not debited.')
     }
   }
 
   const processData = async (reference) => {
     try {
-      const formattedPhone = formatPhone(transactionData.phone)
-
-      const response = await fetch(EDGE_FUNCTION_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${SUPABASE_KEY}`,
-        },
-        body: JSON.stringify({
-          type: 'data',
-          phone: formattedPhone,
-          plan_id: transactionData.plan?.smeplug_plan_id,
-          network: transactionData.network,
-        })
+      const result = await callAPI('buy_data', {
+        phone: formatPhone(transactionData.phone),
+        network: transactionData.network,
+        plan_id: transactionData.plan?.smeplug_plan_id,
+        reference,
       })
 
-      const smeResult = await response.json()
-      console.log('SMEPlug data response:', smeResult)
-
-      const isSuccess = smeResult.data?.current_status === 'success'
+      console.log('Data result:', result)
+      const isSuccess = result.data?.current_status === 'success'
 
       if (isSuccess) {
         await supabase
@@ -174,7 +163,7 @@ const PinConfirmation = () => {
           phone_number: transactionData.phone,
           amount: transactionData.amount,
           status: 'success',
-          reference: reference,
+          reference,
           description: transactionData.description,
         })
 
@@ -188,15 +177,14 @@ const PinConfirmation = () => {
           phone_number: transactionData.phone,
           amount: transactionData.amount,
           status: 'failed',
-          reference: reference,
+          reference,
           description: transactionData.description,
         })
-
-        goToResult(false, smeResult.data?.msg || smeResult.msg || 'Data purchase failed. Your wallet was not debited.')
+        goToResult(false, result.data?.msg || result.msg || 'Data purchase failed. Your wallet was not debited.')
       }
     } catch (error) {
       console.log('Data error:', error)
-      goToResult(false, 'Network error. Your wallet was not debited. Please try again.')
+      goToResult(false, 'Network error. Your wallet was not debited.')
     }
   }
 
@@ -216,13 +204,8 @@ const PinConfirmation = () => {
     setLoading(true)
     const reference = `SIF-${Date.now()}-${user.id.slice(0, 8)}`
 
-    if (transactionData.type === 'airtime') {
-      await processAirtime(reference)
-    }
-
-    if (transactionData.type === 'data') {
-      await processData(reference)
-    }
+    if (transactionData.type === 'airtime') await processAirtime(reference)
+    if (transactionData.type === 'data') await processData(reference)
 
     setLoading(false)
   }
@@ -230,11 +213,7 @@ const PinConfirmation = () => {
   return (
     <div className="app-container">
       <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button
-          onClick={() => navigate(-1)}
-          style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>
-          ←
-        </button>
+        <button onClick={() => navigate(-1)} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>←</button>
         <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>
           {isSettingPin ? 'Set Your PIN' : 'Enter PIN'}
         </h2>
@@ -255,12 +234,8 @@ const PinConfirmation = () => {
 
         {!isSettingPin && transactionData && (
           <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '14px', marginBottom: '30px', border: '1px solid #c5d5e8' }}>
-            <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '6px', fontWeight: '600' }}>
-              Transaction Details
-            </p>
-            <p style={{ fontSize: '13px', color: '#0d2246', fontWeight: '500' }}>
-              {transactionData.description}
-            </p>
+            <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '6px', fontWeight: '600' }}>Transaction Details</p>
+            <p style={{ fontSize: '13px', color: '#0d2246', fontWeight: '500' }}>{transactionData.description}</p>
             <p style={{ fontSize: '20px', fontWeight: '700', color: '#0d2246', marginTop: '6px' }}>
               ₦{parseFloat(transactionData.amount).toLocaleString()}
             </p>

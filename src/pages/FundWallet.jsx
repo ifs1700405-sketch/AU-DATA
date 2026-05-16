@@ -5,12 +5,12 @@ import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 
 const BANK_DETAILS = {
-  bankName: 'Opay',
-  accountName: 'Ibrahim Funtua Sani',
+  bankName: 'OPAY',
+  accountName: 'Sani Ibrahim Funtua',
   accountNumber: '8169992202',
 }
 
-const PAYSTACK_EDGE_URL = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/hyper-processor'
+const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
 const SUPABASE_KEY = 'sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9'
 
 const FundWallet = () => {
@@ -32,7 +32,6 @@ const FundWallet = () => {
   const fetchVirtualAccount = async () => {
     setLoadingAccount(true)
     try {
-      // Check if already saved in profile
       if (profile?.virtual_account_number) {
         setVirtualAccount({
           account_number: profile.virtual_account_number,
@@ -43,17 +42,16 @@ const FundWallet = () => {
         return
       }
 
-      // Create virtual account via PaymentPoint
-      console.log('Creating PP virtual account for:', profile?.email)
+      console.log('Creating virtual account for:', profile?.email)
 
-      const response = await fetch('https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/hyper-processor', {
+      const response = await fetch(SIF_API, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9`,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
         },
         body: JSON.stringify({
-          action: 'pp_create_virtual_account',
+          action: 'create_virtual_account',
           data: {
             email: profile?.email || user?.email,
             name: profile?.full_name,
@@ -63,18 +61,17 @@ const FundWallet = () => {
       })
 
       const result = await response.json()
-      console.log('PP Virtual Account result:', result)
+      console.log('Virtual account result:', result)
 
       if (result?.status === 'success' && result?.bankAccounts?.length > 0) {
         const account = result.bankAccounts[0]
-
-        setVirtualAccount({
+        const accountDetails = {
           account_number: account.accountNumber,
           bank_name: account.bankName,
           account_name: account.accountName,
-        })
+        }
+        setVirtualAccount(accountDetails)
 
-        // Save to profile
         await supabase
           .from('profiles')
           .update({
@@ -86,10 +83,10 @@ const FundWallet = () => {
 
         await refreshProfile()
       } else {
-        console.log('PP Virtual account creation failed:', result)
+        console.log('Virtual account creation failed:', result)
       }
     } catch (error) {
-      console.log('Error creating virtual account:', error)
+      console.log('Error:', error)
     }
     setLoadingAccount(false)
   }
@@ -106,7 +103,7 @@ const FundWallet = () => {
       type: 'wallet_funding',
       amount: parseFloat(amount),
       status: 'pending',
-      reference: reference,
+      reference,
       description: `Wallet funding request - ₦${parseFloat(amount).toLocaleString()}`,
     })
     setLoading(false)
@@ -131,9 +128,7 @@ const FundWallet = () => {
               ⚠️ Make sure you transferred exactly <strong>₦{parseFloat(amount).toLocaleString()}</strong> to avoid delays
             </p>
           </div>
-          <button className="btn-primary" onClick={() => navigate('/dashboard')}>
-            Back to Dashboard
-          </button>
+          <button className="btn-primary" onClick={() => navigate('/dashboard')}>Back to Dashboard</button>
         </div>
       </div>
     )
@@ -164,12 +159,12 @@ const FundWallet = () => {
           </button>
         </div>
 
-        {/* Virtual Account */}
         {method === 'virtual' && (
           <>
             {loadingAccount ? (
               <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '12px', marginBottom: '20px' }}>
-                <p style={{ fontSize: '13px', color: '#5a7fa8' }}>⏳ Loading your account details...</p>
+                <p style={{ fontSize: '13px', color: '#5a7fa8' }}>⏳ Setting up your personal account...</p>
+                <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '6px' }}>This may take a few seconds</p>
               </div>
             ) : virtualAccount ? (
               <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
@@ -205,22 +200,19 @@ const FundWallet = () => {
             ) : (
               <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '12px', marginBottom: '20px' }}>
                 <p style={{ fontSize: '24px', marginBottom: '8px' }}>⚠️</p>
-                <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Not Ready Yet</p>
+                <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Not Ready</p>
                 <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>
-                  Your dedicated account is being created. This usually takes a few minutes after registration.
+                  Could not create your virtual account. Please try again.
                 </p>
-                <button onClick={fetchVirtualAccount} className="btn-primary">
-                  🔄 Refresh
-                </button>
+                <button onClick={fetchVirtualAccount} className="btn-primary">🔄 Try Again</button>
                 <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '12px' }}>
-                  While waiting, use Manual Transfer below
+                  Or use Manual Transfer below
                 </p>
               </div>
             )}
           </>
         )}
 
-        {/* Manual Transfer */}
         {method === 'manual' && (
           <>
             <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
