@@ -4,13 +4,16 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 
+
 const BANK_DETAILS = {
   bankName: 'OPAY',
   accountName: 'Sani Ibrahim Funtua',
   accountNumber: '8169992202',
 }
 
+
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
+
 
 const FundWallet = () => {
   const navigate = useNavigate()
@@ -22,14 +25,22 @@ const FundWallet = () => {
   const [accountPending, setAccountPending] = useState(false)
   const [method, setMethod] = useState('virtual')
   const [transferred, setTransferred] = useState(false)
+  const [showKYC, setShowKYC] = useState(false)
+  const [kycForm, setKycForm] = useState({
+    idType: 'bvn',
+    idNumber: '',
+  })
+
 
   const quickAmounts = [1000, 2000, 5000, 10000, 20000, 50000]
+
 
   useEffect(() => {
     if (profile) {
       fetchVirtualAccount()
     }
   }, [profile])
+
 
   const fetchVirtualAccount = async () => {
     setLoadingAccount(true)
@@ -43,10 +54,28 @@ const FundWallet = () => {
         setLoadingAccount(false)
         return
       }
+      setShowKYC(true)
+    } catch (error) {
+      console.log('Error:', error)
+    }
+    setLoadingAccount(false)
+  }
 
+
+  const handleCreateVirtualAccount = async () => {
+    if (!kycForm.idNumber || kycForm.idNumber.length !== 11) {
+      toast.error(`Enter a valid 11-digit ${kycForm.idType.toUpperCase()}`)
+      return
+    }
+
+
+    setLoading(true)
+    try {
       console.log('Creating virtual account for:', profile?.email)
 
+
       const { data: { session } } = await supabase.auth.getSession()
+
 
       const response = await fetch(SIF_API, {
         method: 'POST',
@@ -60,40 +89,52 @@ const FundWallet = () => {
             email: profile?.email || user?.email,
             name: profile?.full_name,
             phone: profile?.phone,
+            idType: kycForm.idType,
+            idNumber: kycForm.idNumber,
           }
         })
       })
 
+
       const result = await response.json()
       console.log('Virtual account result:', result)
 
+
       if (result?.status === 'success') {
+        // Save ID to profile
+        await supabase
+          .from('profiles')
+          .update({
+            id_type: kycForm.idType,
+            id_number: kycForm.idNumber,
+          })
+          .eq('id', user.id)
+
+
         if (result?.bankAccounts?.length > 0) {
           const account = result.bankAccounts[0]
-          const accountDetails = {
+          setVirtualAccount({
             account_number: account.accountNumber,
             bank_name: account.bankName,
             account_name: account.accountName,
-          }
-          setVirtualAccount(accountDetails)
-          await supabase
-            .from('profiles')
-            .update({
-              virtual_account_number: account.accountNumber,
-              virtual_account_bank: account.bankName,
-              virtual_account_name: account.accountName,
-            })
-            .eq('id', user.id)
-          await refreshProfile()
+          })
+          setShowKYC(false)
+          toast.success('Virtual account created successfully! 🎉')
         } else {
+          setShowKYC(false)
           setAccountPending(true)
+          toast('Account created! Bank account being assigned...', { icon: '⏳' })
         }
+      } else {
+        toast.error(result?.message || 'Could not create account. Please try again.')
       }
     } catch (error) {
       console.log('Error:', error)
+      toast.error('Network error. Please try again.')
     }
-    setLoadingAccount(false)
+    setLoading(false)
   }
+
 
   const checkAccountReady = async () => {
     setLoadingAccount(true)
@@ -110,6 +151,7 @@ const FundWallet = () => {
     }
     setLoadingAccount(false)
   }
+
 
   const handleManualTransfer = async () => {
     if (!amount || parseFloat(amount) < 100) {
@@ -129,6 +171,7 @@ const FundWallet = () => {
     setLoading(false)
     setTransferred(true)
   }
+
 
   if (transferred) {
     return (
@@ -154,6 +197,7 @@ const FundWallet = () => {
     )
   }
 
+
   return (
     <div className="app-container">
       <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -161,7 +205,9 @@ const FundWallet = () => {
         <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>Fund Wallet</h2>
       </div>
 
+
       <div style={{ padding: '20px 16px' }}>
+
 
         <div style={{ background: 'linear-gradient(135deg, #0d2246 0%, #1e3a5f 100%)', borderRadius: '16px', padding: '20px', marginBottom: '24px', textAlign: 'center' }}>
           <p style={{ color: '#7aa3cc', fontSize: '12px', marginBottom: '6px' }}>Current Balance</p>
@@ -169,6 +215,7 @@ const FundWallet = () => {
             ₦{parseFloat(profile?.wallet_balance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
           </h1>
         </div>
+
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px' }}>
           <button onClick={() => setMethod('virtual')} style={{ background: method === 'virtual' ? '#0d2246' : '#f0f5fb', color: method === 'virtual' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
@@ -179,26 +226,77 @@ const FundWallet = () => {
           </button>
         </div>
 
+
         {method === 'virtual' && (
           <>
             {loadingAccount ? (
               <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '12px', marginBottom: '20px' }}>
-                <p style={{ fontSize: '13px', color: '#5a7fa8' }}>⏳ Setting up your personal account...</p>
-                <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '6px' }}>This may take a few seconds</p>
+                <p style={{ fontSize: '13px', color: '#5a7fa8' }}>⏳ Loading your account...</p>
+              </div>
+            ) : showKYC ? (
+              <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
+                <p style={{ fontSize: '14px', fontWeight: '700', color: '#0d2246', marginBottom: '4px' }}>
+                  🔐 Identity Verification Required
+                </p>
+                <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>
+                  PalmPay requires BVN or NIN verification to create your dedicated account
+                </p>
+
+
+                <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246', marginBottom: '8px' }}>
+                  Select ID Type
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '16px' }}>
+                  <button
+                    onClick={() => setKycForm({ ...kycForm, idType: 'bvn' })}
+                    style={{ background: kycForm.idType === 'bvn' ? '#0d2246' : '#ffffff', color: kycForm.idType === 'bvn' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                    BVN
+                  </button>
+                  <button
+                    onClick={() => setKycForm({ ...kycForm, idType: 'nin' })}
+                    style={{ background: kycForm.idType === 'nin' ? '#0d2246' : '#ffffff', color: kycForm.idType === 'nin' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
+                    NIN
+                  </button>
+                </div>
+
+
+                <div className="input-group">
+                  <label>Enter your {kycForm.idType.toUpperCase()} (11 digits)</label>
+                  <input
+                    type="number"
+                    placeholder={`Enter your ${kycForm.idType.toUpperCase()}`}
+                    value={kycForm.idNumber}
+                    onChange={(e) => setKycForm({ ...kycForm, idNumber: e.target.value })}
+                    maxLength={11}
+                  />
+                </div>
+
+
+                <div style={{ background: '#fff5e0', borderRadius: '8px', padding: '10px', marginBottom: '16px' }}>
+                  <p style={{ fontSize: '11px', color: '#b07c00' }}>
+                    🔒 Your {kycForm.idType.toUpperCase()} is encrypted and securely stored. It is only used for account verification.
+                  </p>
+                </div>
+
+
+                <button
+                  className="btn-primary"
+                  onClick={handleCreateVirtualAccount}
+                  disabled={loading || kycForm.idNumber.length !== 11}
+                >
+                  {loading ? 'Creating Account...' : 'Create My Virtual Account'}
+                </button>
               </div>
             ) : accountPending ? (
               <div style={{ textAlign: 'center', padding: '30px', background: '#fff5e0', borderRadius: '12px', marginBottom: '20px', border: '1px solid #f5d78e' }}>
                 <p style={{ fontSize: '24px', marginBottom: '8px' }}>⏳</p>
                 <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Being Created</p>
                 <p style={{ fontSize: '12px', color: '#b07c00', marginBottom: '16px' }}>
-                  Your dedicated account is being set up. This usually takes 1-5 minutes. Click the button below to check if it's ready.
+                  Your dedicated account is being set up. This usually takes 1-5 minutes.
                 </p>
                 <button onClick={checkAccountReady} className="btn-primary">
                   🔄 Check Again
                 </button>
-                <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '12px' }}>
-                  Or use Manual Transfer below while waiting
-                </p>
               </div>
             ) : virtualAccount ? (
               <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
@@ -236,11 +334,12 @@ const FundWallet = () => {
                 <p style={{ fontSize: '24px', marginBottom: '8px' }}>⚠️</p>
                 <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Not Ready</p>
                 <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>Could not create your virtual account. Please try again.</p>
-                <button onClick={fetchVirtualAccount} className="btn-primary">🔄 Try Again</button>
+                <button onClick={() => setShowKYC(true)} className="btn-primary">🔄 Try Again</button>
               </div>
             )}
           </>
         )}
+
 
         {method === 'manual' && (
           <>
@@ -270,6 +369,7 @@ const FundWallet = () => {
               </button>
             </div>
 
+
             <div className="input-group">
               <label>Enter Amount You Transferred (₦)</label>
               <input
@@ -280,6 +380,7 @@ const FundWallet = () => {
                 style={{ fontSize: '20px', textAlign: 'center', fontWeight: '600' }}
               />
             </div>
+
 
             <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '10px', fontWeight: '500' }}>Quick Select</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '20px' }}>
@@ -293,11 +394,13 @@ const FundWallet = () => {
               ))}
             </div>
 
-            <div style={{ background: '#fff5e0', border: '1px solid #f5d78e', borderRadius: '10px', padding: '12px', marginBottom: '20px' }}>
+
+            <div style={{ background: '#fff5e0', border: '1px solid #f5d78e', borderRadius: '10px', padding: '12px', margin: '20px 0' }}>
               <p style={{ fontSize: '12px', color: '#b07c00' }}>
                 ⚠️ After transferring, click below. Your wallet will be credited within 5-15 minutes.
               </p>
             </div>
+
 
             <button
               className="btn-primary"
@@ -312,5 +415,6 @@ const FundWallet = () => {
     </div>
   )
 }
+
 
 export default FundWallet
