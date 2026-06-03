@@ -12,6 +12,8 @@ import Transactions from './pages/Transactions'
 import Profile from './pages/Profile'
 import PinConfirmation from './pages/PinConfirmation'
 import AdminDashboard from './pages/AdminDashboard'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import TransactionResult from './pages/TransactionResult'
 
 function App() {
@@ -31,6 +33,9 @@ function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/pin-confirmation" element={<PinConfirmation />} />
           <Route path="/admin" element={<AdminDashboard />} />
+
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/transaction-result" element={<TransactionResult />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
