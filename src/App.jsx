@@ -12,6 +12,7 @@ import Transactions from './pages/Transactions'
 import Profile from './pages/Profile'
 import PinConfirmation from './pages/PinConfirmation'
 import AdminDashboard from './pages/AdminDashboard'
+import SupportCenter from './pages/SupportCenter'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import TransactionResult from './pages/TransactionResult'
@@ -33,7 +34,7 @@ function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/pin-confirmation" element={<PinConfirmation />} />
           <Route path="/admin" element={<AdminDashboard />} />
-
+          <Route path="/support" element={<SupportCenter />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/transaction-result" element={<TransactionResult />} />
