@@ -1,44 +1,44 @@
-const CACHE_NAME = 'sif-v1'
-const urlsToCache = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-]
+const CACHE_NAME = 'sif-v2'
 
-// Install service worker
 self.addEventListener('install', (event) => {
+  self.skipWaiting()
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('SIF: Caching app shell')
-      return cache.addAll(urlsToCache)
+      return cache.addAll(['/', '/index.html', '/manifest.json'])
     })
   )
 })
 
-// Activate service worker
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('SIF: Deleting old cache:', cacheName)
-            return caches.delete(cacheName)
-          }
-        })
-      )
-    })
+    Promise.all([
+      self.clients.claim(),
+      caches.keys().then((cacheNames) => {
+        return Promise.all(
+          cacheNames.map((cacheName) => {
+            if (cacheName !== CACHE_NAME) {
+              return caches.delete(cacheName)
+            }
+          })
+        )
+      })
+    ])
   )
 })
 
-// Fetch from cache or network
 self.addEventListener('fetch', (event) => {
+  // Always fetch from network first, fall back to cache
   event.respondWith(
-    caches.match(event.request).then((response) => {
-      if (response) {
+    fetch(event.request)
+      .then((response) => {
+        const responseClone = response.clone()
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, responseClone)
+        })
         return response
-      }
-      return fetch(event.request)
-    })
+      })
+      .catch(() => {
+        return caches.match(event.request)
+      })
   )
 })
