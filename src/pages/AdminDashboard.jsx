@@ -24,6 +24,7 @@ const AdminDashboard = () => {
   const [editingPlan, setEditingPlan] = useState(null)
   const [newPlan, setNewPlan] = useState({
     network: 'MTN',
+    plan_type: 'SME',
     plan_name: '',
     validity: '30 days',
     cost_price: '',
@@ -152,6 +153,7 @@ const AdminDashboard = () => {
       .from('data_plans')
       .insert({
         network: newPlan.network,
+        plan_type: newPlan.plan_type,
         plan_name: newPlan.plan_name,
         data_size: newPlan.plan_name,
         validity: newPlan.validity,
@@ -159,6 +161,7 @@ const AdminDashboard = () => {
         selling_price: parseFloat(newPlan.selling_price),
         smeplug_plan_id: newPlan.smeplug_plan_id,
       })
+
     if (error) {
       toast.error('Could not add plan')
     } else {
@@ -417,6 +420,7 @@ const AdminDashboard = () => {
               <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px' }}>➕ Add New Plan</h3>
               <div className="input-group">
                 <label>Network</label>
+                
                 <select value={newPlan.network} onChange={(e) => setNewPlan({ ...newPlan, network: e.target.value })}>
                   <option>MTN</option>
                   <option>Airtel</option>
@@ -424,6 +428,21 @@ const AdminDashboard = () => {
                   <option>9mobile</option>
                 </select>
               </div>
+
+              {/* Only show plan type for MTN */}
+                {newPlan.network === 'MTN' && (
+                  <div className="input-group">
+                    <label>Plan Type</label>
+                    <select
+                      value={newPlan.plan_type}
+                      onChange={(e) => setNewPlan({ ...newPlan, plan_type: e.target.value })}>
+                      <option value="SME">SME</option>
+                      <option value="Gifting">Gifting</option>
+                      <option value="Data Share">Data Share</option>
+                    </select>
+                  </div>
+                )}
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                 <div className="input-group">
                   <label>Plan Name</label>
