@@ -143,11 +143,14 @@ const PinConfirmation = () => {
         phone: formatPhone(transactionData.phone),
         network: transactionData.network,
         plan_id: transactionData.plan?.smeplug_plan_id,
+        plan_type: transactionData.plan?.plan_type || 'Standard',
         reference,
       })
 
       console.log('Data result:', result)
-      const isSuccess = result.data?.current_status === 'success'
+      const isSuccess = result.data?.current_status === 'success' ||
+                  result.status === 'success' ||
+                  result.status === true
 
       if (isSuccess) {
         await supabase

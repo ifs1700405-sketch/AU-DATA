@@ -42,6 +42,8 @@ const AdminDashboard = () => {
     fetchUsers()
     fetchPlans()
     fetchPendingFunding()
+    fetchProviders()
+    fetchRoutes()
   }, [profile])
 
   const fetchStats = async () => {
@@ -104,6 +106,66 @@ const AdminDashboard = () => {
       .order('network', { ascending: true })
     setPlans(data || [])
   }
+  ////
+  const fetchProviders = async () => {
+    const { data } = await supabase
+      .from('providers')
+      .select('*')
+      .order('created_at', { ascending: true })
+    setProviders(data || [])
+  }
+
+  const fetchRoutes = async () => {
+    const { data } = await supabase
+      .from('provider_routes')
+      .select('*, providers(name)')
+      .order('network', { ascending: true })
+    setRoutes(data || [])
+  }
+
+  const handleAddProvider = async () => {
+    if (!newProvider.name || !newProvider.api_url || !newProvider.api_key) {
+      toast.error('Please fill in all fields')
+      return
+    }
+    const { error } = await supabase
+      .from('providers')
+      .insert({
+        name: newProvider.name,
+        api_url: newProvider.api_url,
+        api_key: newProvider.api_key,
+        request_format: {
+          method: 'POST',
+          auth_type: 'apikey',
+          body: {
+            network_field: 'network',
+            plan_field: 'plan',
+            phone_field: 'mobile',
+            network_format: 'id'
+          }
+        },
+        success_check: 'status_success'
+      })
+    if (error) {
+      toast.error('Could not add provider')
+    } else {
+      toast.success('Provider added!')
+      setNewProvider({ name: '', api_url: '', api_key: '' })
+      fetchProviders()
+    }
+  }
+
+  const handleUpdateRoute = async (routeId, providerId) => {
+    await supabase
+      .from('provider_routes')
+      .update({ provider_id: providerId })
+      .eq('id', routeId)
+    toast.success('Route updated!')
+    fetchRoutes()
+  }
+  ////
+
+
   const fetchPendingFunding = async () => {
     const { data } = await supabase
       .from('transactions')
@@ -234,12 +296,21 @@ const AdminDashboard = () => {
     return styles[status] || styles.pending
   }
 
+  const [providers, setProviders] = useState([])
+  const [routes, setRoutes] = useState([])
+  const [newProvider, setNewProvider] = useState({
+    name: '',
+    api_url: '',
+    api_key: '',
+  })
+
   const tabs = [
     { id: 'overview', label: '📊 Overview' },
     { id: 'transactions', label: '💳 Transactions' },
     { id: 'funding', label: '🏦 Funding' },
     { id: 'users', label: '👥 Users' },
     { id: 'plans', label: '📡 Data Plans' },
+    { id: 'providers', label: '🔌 Providers' },
   ]
 
   if (loading) {
@@ -522,6 +593,65 @@ const AdminDashboard = () => {
                     </div>
                   </div>
                 )}
+              </div>
+            ))}
+          </>
+        )}
+
+        {activeTab === 'providers' && (
+          <>
+            {/* Add New Provider */}
+            <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
+              <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px' }}>➕ Add New Provider</h3>
+              <div className="input-group">
+                <label>Provider Name</label>
+                <input type="text" placeholder="e.g. AMS Data" value={newProvider.name} onChange={(e) => setNewProvider({ ...newProvider, name: e.target.value })} />
+              </div>
+              <div className="input-group">
+                <label>API URL</label>
+                <input type="text" placeholder="https://provider.com/api/data/" value={newProvider.api_url} onChange={(e) => setNewProvider({ ...newProvider, api_url: e.target.value })} />
+              </div>
+              <div className="input-group">
+                <label>API Key</label>
+                <input type="text" placeholder="Your API key" value={newProvider.api_key} onChange={(e) => setNewProvider({ ...newProvider, api_key: e.target.value })} />
+              </div>
+              <button className="btn-primary" onClick={handleAddProvider}>Add Provider</button>
+            </div>
+
+            {/* Provider Routing */}
+            <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px' }}>🔀 Provider Routing</h3>
+            <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '12px' }}>Set which provider handles each network and data type</p>
+
+            {routes.map((route) => (
+              <div key={route.id} style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '10px', padding: '12px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246' }}>{route.network} — {route.plan_type}</p>
+                  <p style={{ fontSize: '11px', color: '#5a7fa8' }}>Current: {route.providers?.name}</p>
+                </div>
+                <select
+                  value={route.provider_id}
+                  onChange={(e) => handleUpdateRoute(route.id, e.target.value)}
+                  style={{ border: '1px solid #c5d5e8', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', color: '#0d2246', background: '#f0f5fb' }}>
+                  {providers.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+
+            {/* Existing Providers */}
+            <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px', marginTop: '20px' }}>📋 All Providers</h3>
+            {providers.map((provider) => (
+              <div key={provider.id} style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '10px', padding: '12px', marginBottom: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246' }}>{provider.name}</p>
+                    <p style={{ fontSize: '11px', color: '#5a7fa8' }}>{provider.api_url}</p>
+                  </div>
+                  <span style={{ background: provider.is_active ? '#e6f5ee' : '#fdecea', color: provider.is_active ? '#1a7f4b' : '#c0392b', fontSize: '11px', padding: '4px 10px', borderRadius: '20px', fontWeight: '600' }}>
+                    {provider.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
               </div>
             ))}
           </>
