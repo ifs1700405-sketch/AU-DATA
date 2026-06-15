@@ -6,7 +6,7 @@ import toast from 'react-hot-toast'
 
 
 const BANK_DETAILS = {
-  bankName: 'OPAY',
+  bankName: 'PALMPAY',
   accountName: 'Sani Ibrahim Funtua',
   accountNumber: '8169992202',
 }
@@ -32,7 +32,7 @@ const FundWallet = () => {
   })
 
 
-  const quickAmounts = [1000, 2000, 5000, 10000, 20000, 50000]
+  const quickAmounts = [4500, 5000, 5500, 8000, 10000, 15000]
 
 
   useEffect(() => {
@@ -374,7 +374,7 @@ const FundWallet = () => {
               <label>Enter Amount You Transferred (₦)</label>
               <input
                 type="number"
-                placeholder="e.g. 5000"
+                placeholder="minimimum of 4500"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 style={{ fontSize: '20px', textAlign: 'center', fontWeight: '600' }}
@@ -397,7 +397,7 @@ const FundWallet = () => {
 
             <div style={{ background: '#fff5e0', border: '1px solid #f5d78e', borderRadius: '10px', padding: '12px', margin: '20px 0' }}>
               <p style={{ fontSize: '12px', color: '#b07c00' }}>
-                ⚠️ After transferring, click below. Your wallet will be credited within 5-15 minutes.
+                ⚠️ The minimum Acceptable manual transfer is 4,500 <br/>After transferring, click below. Your wallet will be credited within 5 - 10 minutes.
               </p>
             </div>
 
