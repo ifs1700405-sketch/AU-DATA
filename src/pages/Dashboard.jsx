@@ -18,13 +18,14 @@ const Dashboard = () => {
     refreshProfile()
     fetchRecentTransactions()
   }, [user])
-
-  useEffect(() => {
-    if (profile?.is_admin) {
+useEffect(() => {
+    // Only redirect admin to admin panel if they just logged in (not when manually navigating here)
+    const cameFromLogin = sessionStorage.getItem('justLoggedIn')
+    if (profile?.is_admin && cameFromLogin) {
+      sessionStorage.removeItem('justLoggedIn')
       navigate('/admin')
     }
   }, [profile])
-
   const fetchRecentTransactions = async () => {
     const { data } = await supabase
       .from('transactions')

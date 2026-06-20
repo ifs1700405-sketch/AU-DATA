@@ -37,11 +37,27 @@ const PinConfirmation = () => {
   const transactionData = location.state
 
   const handlePinInput = (value, index) => {
+    if( value && !/^\d$/.test(value)) return
     const newPin = [...pin]
     newPin[index] = value
     setPin(newPin)
+
+    
     if (value && index < 3) {
       document.getElementById(`pin-${index + 1}`).focus()
+    }
+    //Auto submit when all 4 digits are entered
+    if (value && index === 3){
+      const fullPin = [...newPin].join('')
+      if(fullPin.length===4){
+        setTimeout(() =>{
+          if (isSettingPin) {
+            handleSetPinAuto(fullPin)
+          } else{
+            handleConfirmPinAuto(fullPin)
+          }
+        }, 150)
+      }
     }
   }
 
@@ -71,6 +87,55 @@ const PinConfirmation = () => {
       setPin(['', '', '', ''])
     }
     setLoading(false)
+  }
+  const handleSetPinAuto = async (pinValue) => {
+    if (pinValue.length < 4) return
+    setLoading(true)
+    const { error } = await supabase
+      .from('profiles')
+      .update({ pin: pinValue })
+      .eq('id', user.id)
+
+    if (error) {
+      toast.error('Could not set PIN')
+      setPin(['', '', '', ''])
+      document.getElementById('pin-0').focus()
+      setLoading(false)
+      return
+    }
+
+    toast.success('PIN set successfully!')
+    await refreshProfile()
+    setIsSettingPin(false)
+    setPin(['', '', '', ''])
+    setLoading(false)
+  }
+  const handleConfirmPinAuto = async (pinValue) => {
+    if (pinValue.length < 4) return
+
+    if (pinValue !== profile?.pin) {
+      toast.error('Incorrect PIN')
+      setPin(['', '', '', ''])
+      document.getElementById('pin-0').focus()
+      return
+    }
+
+    setLoading(true)
+    const reference = `SIF-${Date.now()}-${user.id.slice(0, 8)}`
+
+    if (transactionData.type === 'airtime') await processAirtime(reference)
+    if (transactionData.type === 'data') await processData(reference)
+
+    setLoading(false)
+  }
+
+  const handleConfirmPin = async () => {
+    const pinValue = pin.join('')
+    if (pinValue.length < 4) {
+      toast.error('Enter your 4-digit PIN')
+      return
+    }
+    await handleConfirmPinAuto(pinValue)
   }
 
   const goToResult = (success, message) => {
@@ -111,6 +176,7 @@ const PinConfirmation = () => {
           network: transactionData.network,
           phone_number: transactionData.phone,
           amount: transactionData.amount,
+          cost_price: parseFloat(transactionData.amount) * 0.98, // Airtime typically has 2% margin
           status: 'success',
           reference,
           description: transactionData.description,
@@ -166,6 +232,7 @@ const PinConfirmation = () => {
           network: transactionData.network,
           phone_number: transactionData.phone,
           amount: transactionData.amount,
+          cost_price: transactionData.plan?.cost_price || 0,
           status: 'success',
           reference,
           description: transactionData.description,
@@ -192,27 +259,7 @@ const PinConfirmation = () => {
     }
   }
 
-  const handleConfirmPin = async () => {
-    const pinValue = pin.join('')
-    if (pinValue.length < 4) {
-      toast.error('Enter your 4-digit PIN')
-      return
-    }
-    if (pinValue !== profile?.pin) {
-      toast.error('Incorrect PIN')
-      setPin(['', '', '', ''])
-      document.getElementById('pin-0').focus()
-      return
-    }
-
-    setLoading(true)
-    const reference = `SIF-${Date.now()}-${user.id.slice(0, 8)}`
-
-    if (transactionData.type === 'airtime') await processAirtime(reference)
-    if (transactionData.type === 'data') await processData(reference)
-
-    setLoading(false)
-  }
+  
 
   return (
     <div className="app-container">
@@ -259,6 +306,8 @@ const PinConfirmation = () => {
               key={index}
               id={`pin-${index}`}
               type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
               maxLength={1}
               value={digit}
               onChange={(e) => handlePinInput(e.target.value, index)}
@@ -270,7 +319,7 @@ const PinConfirmation = () => {
 
         <button
           className="btn-primary"
-          onClick={isSettingPin ? handleSetPin : handleConfirmPin}
+          onClick={isSettingPin ? () => handleSetPinAuto(pin.join('')) : () => handleConfirmPinAuto(pin.join(''))}
           disabled={loading || pin.join('').length < 4}
         >
           {loading ? 'Processing...' : isSettingPin ? 'Set PIN' : 'Confirm Payment'}

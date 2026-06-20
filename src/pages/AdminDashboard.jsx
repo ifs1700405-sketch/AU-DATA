@@ -12,10 +12,10 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalTransactions: 0,
-    totalSales: 0,
+    totalWalletBalance: 0,
     todaySales: 0,
     todayTransactions: 0,
-    totalProfit: 0,
+    todayProfit: 0,
   })
   const [pendingFunding, setPendingFunding] = useState([])
   const [transactions, setTransactions] = useState([])
@@ -54,30 +54,45 @@ const AdminDashboard = () => {
       .from('profiles')
       .select('*', { count: 'exact', head: true })
 
-    const { data: allTxns } = await supabase
-      .from('transactions')
-      .select('amount, type, created_at')
-      .eq('status', 'success')
+    const { data: allWallets } = await supabase
+      .from('profiles')
+      .select('wallet_balance')
 
-    const { data: todayTxns } = await supabase
+    const { count: totalTransactionsCount } = await supabase
       .from('transactions')
-      .select('amount, type, created_at')
+      .select('*', { count: 'exact', head: true })
+
+    // Get ALL today's transactions (any status) for the count
+    const { data: todayAllTxns } = await supabase
+      .from('transactions')
+      .select('id')
+      .gte('created_at', today.toISOString())
+
+    // Get only SUCCESSFUL today's transactions for sales/profit calc
+    const { data: todaySuccessTxns } = await supabase
+      .from('transactions')
+      .select('amount, cost_price, type')
       .eq('status', 'success')
       .gte('created_at', today.toISOString())
 
-    const totalSales = allTxns?.reduce((sum, t) =>
-      t.type !== 'wallet_funding' ? sum + parseFloat(t.amount) : sum, 0) || 0
+    const totalWalletBalance = allWallets?.reduce((sum, p) =>
+      sum + parseFloat(p.wallet_balance || 0), 0) || 0
 
-    const todaySales = todayTxns?.reduce((sum, t) =>
-      t.type !== 'wallet_funding' ? sum + parseFloat(t.amount) : sum, 0) || 0
+    // Today's Sales = sum of all successful airtime/data sales (excluding wallet funding)
+    const todaySalesTxns = todaySuccessTxns?.filter(t => t.type !== 'wallet_funding') || []
+    const todaySales = todaySalesTxns.reduce((sum, t) => sum + parseFloat(t.amount), 0)
 
+    // Today's Profit = sum of (selling_price - cost_price) using the cost_price stored at transaction time
+    const todayProfit = todaySalesTxns.reduce((sum, t) =>
+      sum + (parseFloat(t.amount) - parseFloat(t.cost_price || 0)), 0)
+    
     setStats({
       totalUsers: totalUsers || 0,
-      totalTransactions: allTxns?.length || 0,
-      totalSales,
+      totalTransactions: totalTransactionsCount || 0,
+      totalWalletBalance,
       todaySales,
-      todayTransactions: todayTxns?.length || 0,
-      totalProfit: totalSales * 0.03,
+      todayTransactions: todayAllTxns?.length || 0,
+      todayProfit,
     })
     setLoading(false)
   }
@@ -329,9 +344,14 @@ const AdminDashboard = () => {
           <p style={{ color: '#7aa3cc', fontSize: '11px' }}>Admin Panel</p>
           <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>SIF Dashboard</h2>
         </div>
-        <button onClick={handleLogout} style={{ background: 'transparent', border: '1px solid #7aa3cc', color: '#7aa3cc', borderRadius: '6px', padding: '6px 12px', fontSize: '11px', cursor: 'pointer' }}>
-          Logout
-        </button>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button onClick={() => navigate('/dashboard')} style={{ background: 'rgba(122,163,204,0.2)', border: '1px solid #7aa3cc', color: '#7aa3cc', borderRadius: '6px', padding: '6px 12px', fontSize: '11px', cursor: 'pointer', fontWeight: '600' }}>
+            👤 My Account
+          </button>
+          <button onClick={handleLogout} style={{ background: 'transparent', border: '1px solid #7aa3cc', color: '#7aa3cc', borderRadius: '6px', padding: '6px 12px', fontSize: '11px', cursor: 'pointer' }}>
+            Logout
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', background: '#ffffff', borderBottom: '1px solid #e8f0f8', overflowX: 'auto' }}>
@@ -355,8 +375,8 @@ const AdminDashboard = () => {
               {[
                 { label: 'Total Users', value: stats.totalUsers, icon: '👥' },
                 { label: 'Total Transactions', value: stats.totalTransactions, icon: '💳' },
-                { label: 'Total Sales', value: `₦${stats.totalSales.toLocaleString()}`, icon: '💰' },
-                { label: 'Est. Profit (3%)', value: `₦${stats.totalProfit.toLocaleString()}`, icon: '📈' },
+                { label: 'Total Wallet Balance for Customers', value: `₦${stats.totalWalletBalance.toLocaleString()}`, icon: '💰' },
+                { label: "Today's Profit (3%)", value: `₦${stats.todayProfit.toLocaleString()}`, icon: '📈' },
                 { label: "Today's Sales", value: `₦${stats.todaySales.toLocaleString()}`, icon: '🛒' },
                 { label: "Today's Txns", value: stats.todayTransactions, icon: '📋' },
               ].map((stat) => (
