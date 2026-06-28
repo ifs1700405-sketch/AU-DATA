@@ -4,16 +4,13 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 
-
 const BANK_DETAILS = {
   bankName: 'PALMPAY',
   accountName: 'Sani Ibrahim Funtua',
   accountNumber: '8169992202',
 }
 
-
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
-
 
 const FundWallet = () => {
   const navigate = useNavigate()
@@ -31,16 +28,13 @@ const FundWallet = () => {
     idNumber: '',
   })
 
-
-  const quickAmounts = [4500, 5000, 5500, 8000, 10000, 15000]
-
+  const quickAmounts = [1000, 2000, 3000, 4000, 5000, 10000]
 
   useEffect(() => {
     if (profile) {
       fetchVirtualAccount()
     }
   }, [profile])
-
 
   const fetchVirtualAccount = async () => {
     setLoadingAccount(true)
@@ -54,13 +48,61 @@ const FundWallet = () => {
         setLoadingAccount(false)
         return
       }
-      setShowKYC(true)
+
+      // Try creating account WITHOUT KYC first
+      console.log('Attempting virtual account creation for:', profile?.email)
+
+      const { data: { session } } = await supabase.auth.getSession()
+
+      const response = await fetch(SIF_API, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify({
+          action: 'create_virtual_account',
+          data: {
+            email: profile?.email || user?.email,
+            name: profile?.full_name,
+            phone: profile?.phone,
+          }
+        })
+      })
+
+      const result = await response.json()
+      console.log('Virtual account result:', result)
+
+      if (result?.status === 'success' && result?.bankAccounts?.length > 0) {
+        // Success without KYC!
+        const account = result.bankAccounts[0]
+        setVirtualAccount({
+          account_number: account.accountNumber,
+          bank_name: account.bankName,
+          account_name: account.accountName,
+        })
+
+        await supabase
+          .from('profiles')
+          .update({
+            virtual_account_number: account.accountNumber,
+            virtual_account_bank: account.bankName,
+            virtual_account_name: account.accountName,
+          })
+          .eq('id', user.id)
+
+        toast.success('Virtual account created successfully! 🎉')
+      } else {
+        // Failed without KYC - PalmPay must require it now. Show KYC form.
+        console.log('Account creation needs KYC - showing form')
+        setShowKYC(true)
+      }
     } catch (error) {
       console.log('Error:', error)
+      setShowKYC(true)
     }
     setLoadingAccount(false)
   }
-
 
   const handleCreateVirtualAccount = async () => {
     if (!kycForm.idNumber || kycForm.idNumber.length !== 11) {
@@ -68,14 +110,11 @@ const FundWallet = () => {
       return
     }
 
-
     setLoading(true)
     try {
-      console.log('Creating virtual account for:', profile?.email)
-
+      console.log('Creating virtual account with KYC for:', profile?.email)
 
       const { data: { session } } = await supabase.auth.getSession()
-
 
       const response = await fetch(SIF_API, {
         method: 'POST',
@@ -95,10 +134,8 @@ const FundWallet = () => {
         })
       })
 
-
       const result = await response.json()
-      console.log('Virtual account result:', result)
-
+      console.log('KYC virtual account result:', result)
 
       if (result?.status === 'success') {
         // Save ID to profile
@@ -110,7 +147,6 @@ const FundWallet = () => {
           })
           .eq('id', user.id)
 
-
         if (result?.bankAccounts?.length > 0) {
           const account = result.bankAccounts[0]
           setVirtualAccount({
@@ -118,6 +154,16 @@ const FundWallet = () => {
             bank_name: account.bankName,
             account_name: account.accountName,
           })
+
+          await supabase
+            .from('profiles')
+            .update({
+              virtual_account_number: account.accountNumber,
+              virtual_account_bank: account.bankName,
+              virtual_account_name: account.accountName,
+            })
+            .eq('id', user.id)
+
           setShowKYC(false)
           toast.success('Virtual account created successfully! 🎉')
         } else {
@@ -135,7 +181,6 @@ const FundWallet = () => {
     setLoading(false)
   }
 
-
   const checkAccountReady = async () => {
     setLoadingAccount(true)
     await refreshProfile()
@@ -152,10 +197,9 @@ const FundWallet = () => {
     setLoadingAccount(false)
   }
 
-
   const handleManualTransfer = async () => {
-    if (!amount || parseFloat(amount) < 100) {
-      toast.error('Minimum amount is ₦100')
+    if (!amount || parseFloat(amount) < 1000) {
+      toast.error('Minimum amount is ₦1,000')
       return
     }
     setLoading(true)
@@ -171,7 +215,6 @@ const FundWallet = () => {
     setLoading(false)
     setTransferred(true)
   }
-
 
   if (transferred) {
     return (
@@ -197,7 +240,6 @@ const FundWallet = () => {
     )
   }
 
-
   return (
     <div className="app-container">
       <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -205,9 +247,7 @@ const FundWallet = () => {
         <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>Fund Wallet</h2>
       </div>
 
-
       <div style={{ padding: '20px 16px' }}>
-
 
         <div style={{ background: 'linear-gradient(135deg, #0d2246 0%, #1e3a5f 100%)', borderRadius: '16px', padding: '20px', marginBottom: '24px', textAlign: 'center' }}>
           <p style={{ color: '#7aa3cc', fontSize: '12px', marginBottom: '6px' }}>Current Balance</p>
@@ -215,7 +255,6 @@ const FundWallet = () => {
             ₦{parseFloat(profile?.wallet_balance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
           </h1>
         </div>
-
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px' }}>
           <button onClick={() => setMethod('virtual')} style={{ background: method === 'virtual' ? '#0d2246' : '#f0f5fb', color: method === 'virtual' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
@@ -225,7 +264,6 @@ const FundWallet = () => {
             📱 Manual Transfer
           </button>
         </div>
-
 
         {method === 'virtual' && (
           <>
@@ -239,9 +277,8 @@ const FundWallet = () => {
                   🔐 Identity Verification Required
                 </p>
                 <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>
-                  PalmPay requires BVN or NIN verification to create your dedicated account
+                  PalmPay now requires BVN or NIN verification to create your dedicated account
                 </p>
-
 
                 <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246', marginBottom: '8px' }}>
                   Select ID Type
@@ -259,7 +296,6 @@ const FundWallet = () => {
                   </button>
                 </div>
 
-
                 <div className="input-group">
                   <label>Enter your {kycForm.idType.toUpperCase()} (11 digits)</label>
                   <input
@@ -271,13 +307,11 @@ const FundWallet = () => {
                   />
                 </div>
 
-
                 <div style={{ background: '#fff5e0', borderRadius: '8px', padding: '10px', marginBottom: '16px' }}>
                   <p style={{ fontSize: '11px', color: '#b07c00' }}>
                     🔒 Your {kycForm.idType.toUpperCase()} is encrypted and securely stored. It is only used for account verification.
                   </p>
                 </div>
-
 
                 <button
                   className="btn-primary"
@@ -340,7 +374,6 @@ const FundWallet = () => {
           </>
         )}
 
-
         {method === 'manual' && (
           <>
             <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
@@ -369,18 +402,16 @@ const FundWallet = () => {
               </button>
             </div>
 
-
             <div className="input-group">
               <label>Enter Amount You Transferred (₦)</label>
               <input
                 type="number"
-                placeholder="minimimum of 4500"
+                placeholder="Minimum 1,000"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 style={{ fontSize: '20px', textAlign: 'center', fontWeight: '600' }}
               />
             </div>
-
 
             <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '10px', fontWeight: '500' }}>Quick Select</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '20px' }}>
@@ -394,13 +425,11 @@ const FundWallet = () => {
               ))}
             </div>
 
-
             <div style={{ background: '#fff5e0', border: '1px solid #f5d78e', borderRadius: '10px', padding: '12px', margin: '20px 0' }}>
               <p style={{ fontSize: '12px', color: '#b07c00' }}>
-                ⚠️ The minimum Acceptable manual transfer is 4,500 <br/>After transferring, click below. Your wallet will be credited within 5 - 10 minutes.
+                ⚠️ Minimum manual transfer is ₦1,000. After transferring, click below. Your wallet will be credited within 5-10 minutes.
               </p>
             </div>
-
 
             <button
               className="btn-primary"
@@ -415,6 +444,5 @@ const FundWallet = () => {
     </div>
   )
 }
-
 
 export default FundWallet

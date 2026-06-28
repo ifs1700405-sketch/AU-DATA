@@ -18,7 +18,8 @@ const Dashboard = () => {
     refreshProfile()
     fetchRecentTransactions()
   }, [user])
-useEffect(() => {
+
+  useEffect(() => {
     // Only redirect admin to admin panel if they just logged in (not when manually navigating here)
     const cameFromLogin = sessionStorage.getItem('justLoggedIn')
     if (profile?.is_admin && cameFromLogin) {
@@ -26,6 +27,57 @@ useEffect(() => {
       navigate('/admin')
     }
   }, [profile])
+
+  useEffect(() => {
+    if (profile && !profile?.virtual_account_number) {
+      autoCreateVirtualAccount()
+    }
+  }, [profile])
+
+  const autoCreateVirtualAccount = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+
+      const response = await fetch('https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify({
+          action: 'create_virtual_account',
+          data: {
+            email: profile?.email || user?.email,
+            name: profile?.full_name,
+            phone: profile?.phone,
+          }
+        })
+      })
+
+      const result = await response.json()
+      console.log('Auto virtual account result:', result)
+
+      if (result?.status === 'success' && result?.bankAccounts?.length > 0) {
+        const account = result.bankAccounts[0]
+        await supabase
+          .from('profiles')
+          .update({
+            virtual_account_number: account.accountNumber,
+            virtual_account_bank: account.bankName,
+            virtual_account_name: account.accountName,
+          })
+          .eq('id', user.id)
+
+        await refreshProfile()
+        console.log('✅ Virtual account auto-created successfully')
+      } else {
+        console.log('⚠️ Auto virtual account creation needs KYC or failed - will prompt on Fund Wallet')
+      }
+    } catch (error) {
+      console.log('Auto virtual account error (silent):', error)
+    }
+  }
+
   const fetchRecentTransactions = async () => {
     const { data } = await supabase
       .from('transactions')
@@ -126,7 +178,7 @@ useEffect(() => {
             { icon: '📶', label: 'Buy Airtime', path: '/buy-airtime' },
             { icon: '📡', label: 'Buy Data', path: '/buy-data' },
             { icon: '💳', label: 'Fund Wallet', path: '/fund-wallet' },
-            { icon: '🎧', label: 'Support', path: '/support' },
+            { icon: '📋', label: 'History', path: '/transactions' },
           ].map((action) => (
             <button
               key={action.label}
