@@ -33,6 +33,8 @@ const PinConfirmation = () => {
   const [pin, setPin] = useState(['', '', '', ''])
   const [loading, setLoading] = useState(false)
   const [isSettingPin, setIsSettingPin] = useState(!profile?.pin)
+  const [transactionReference] = useState(`SIF-${Date.now()}-${user.id.slice(0, 8)}`)
+  const [isProcessing, setIsProcessing] = useState(false)
 
   const transactionData = location.state
 
@@ -113,6 +115,12 @@ const PinConfirmation = () => {
   const handleConfirmPinAuto = async (pinValue) => {
     if (pinValue.length < 4) return
 
+    // Prevent double processing
+    if (isProcessing) {
+      console.log('Already processing - ignoring duplicate call')
+      return
+    }
+
     if (pinValue !== profile?.pin) {
       toast.error('Incorrect PIN')
       setPin(['', '', '', ''])
@@ -120,11 +128,11 @@ const PinConfirmation = () => {
       return
     }
 
+    setIsProcessing(true)
     setLoading(true)
-    const reference = `SIF-${Date.now()}-${user.id.slice(0, 8)}`
 
-    if (transactionData.type === 'airtime') await processAirtime(reference)
-    if (transactionData.type === 'data') await processData(reference)
+    if (transactionData.type === 'airtime') await processAirtime(transactionReference)
+    if (transactionData.type === 'data') await processData(transactionReference)
 
     setLoading(false)
   }
@@ -152,6 +160,23 @@ const PinConfirmation = () => {
 
   const processAirtime = async (reference) => {
     try {
+      // Check if this reference already exists (duplicate prevention)
+      const { data: existingTxn } = await supabase
+        .from('transactions')
+        .select('id, status')
+        .eq('reference', reference)
+        .maybeSingle()
+
+      if (existingTxn) {
+        console.log('Duplicate transaction detected - skipping:', reference)
+        if (existingTxn.status === 'success') {
+          goToResult(true, `₦${parseFloat(transactionData.amount).toLocaleString()} ${transactionData.network} airtime already sent to ${transactionData.phone} successfully!`)
+        } else {
+          goToResult(false, 'This transaction was already processed.')
+        }
+        return
+      }
+
       const result = await callAPI('buy_airtime', {
         phone: formatPhone(transactionData.phone),
         network: transactionData.network,
@@ -203,8 +228,26 @@ const PinConfirmation = () => {
     }
   }
 
+  /*old process data
   const processData = async (reference) => {
     try {
+      // Check if this reference already exists (duplicate prevention)
+      const { data: existingTxn } = await supabase
+        .from('transactions')
+        .select('id, status')
+        .eq('reference', reference)
+        .maybeSingle()
+
+      if (existingTxn) {
+        console.log('Duplicate transaction detected - skipping:', reference)
+        if (existingTxn.status === 'success') {
+          goToResult(true, `${transactionData.plan?.plan_name} data already sent to ${transactionData.phone} successfully!`)
+        } else {
+          goToResult(false, 'This transaction was already processed.')
+        }
+        return
+      }
+
       const result = await callAPI('buy_data', {
         phone: formatPhone(transactionData.phone),
         network: transactionData.network,
@@ -259,6 +302,152 @@ const PinConfirmation = () => {
     }
   }
 
+  //NewProcess Dara*/
+  const processData = async (reference) => {
+    try {
+      // Check delivery mode first
+      const { data: modeSetting } = await supabase
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'data_delivery_mode')
+        .single()
+
+      const isManualMode = modeSetting?.value === 'manual'
+
+      if (isManualMode) {
+        // MANUAL MODE — deduct wallet, record as pending, admin handles delivery
+        await supabase
+          .from('profiles')
+          .update({
+            wallet_balance: parseFloat(profile.wallet_balance) - parseFloat(transactionData.amount)
+          })
+          .eq('id', user.id)
+
+        await supabase.from('transactions').insert({
+          user_id: user.id,
+          type: 'data',
+          network: transactionData.network,
+          phone_number: transactionData.phone,
+          amount: transactionData.amount,
+          cost_price: transactionData.plan?.cost_price || 0,
+          status: 'pending',
+          reference,
+          description: transactionData.description,
+        })
+
+        await refreshProfile()
+        goToResult(true, `Your data order has been received! ✅ Data will be shared to ${transactionData.phone} shortly. If not received within 10 minutes, please contact support.`)
+        return
+      }
+
+      // AUTOMATIC MODE — Check for duplicate first
+      const { data: existingTxn } = await supabase
+        .from('transactions')
+        .select('id, status')
+        .eq('reference', reference)
+        .maybeSingle()
+
+      if (existingTxn) {
+        console.log('Duplicate detected:', reference)
+        if (existingTxn.status === 'success') {
+          goToResult(true, `${transactionData.plan?.plan_name} data already sent to ${transactionData.phone} successfully!`)
+        } else if (existingTxn.status === 'pending') {
+          goToResult(true, `Your data order is still being processed. Please wait a few minutes.`)
+        } else {
+          goToResult(false, 'This transaction was already processed.')
+        }
+        return
+      }
+
+      // Call SMEPlug
+      const result = await callAPI('buy_data', {
+        phone: formatPhone(transactionData.phone),
+        network: transactionData.network,
+        plan_id: transactionData.plan?.smeplug_plan_id,
+        plan_type: transactionData.plan?.plan_type || 'Standard',
+        reference,
+      })
+
+      console.log('Data result:', result)
+
+      const isSuccess = result.data?.current_status === 'success' ||
+                        result.status === 'success' ||
+                        result.status === true
+
+      const isProcessing = result.data?.current_status === 'processing' ||
+                           result.data?.current_status === 'queued' ||
+                           result.data?.current_status === 'pending'
+
+      if (isSuccess) {
+        // INSTANT SUCCESS — deduct and record
+        await supabase
+          .from('profiles')
+          .update({
+            wallet_balance: parseFloat(profile.wallet_balance) - parseFloat(transactionData.amount)
+          })
+          .eq('id', user.id)
+
+        await supabase.from('transactions').insert({
+          user_id: user.id,
+          type: 'data',
+          network: transactionData.network,
+          phone_number: transactionData.phone,
+          amount: transactionData.amount,
+          cost_price: transactionData.plan?.cost_price || 0,
+          status: 'success',
+          reference,
+          description: transactionData.description,
+        })
+
+        await refreshProfile()
+        goToResult(true, `${transactionData.plan?.plan_name} data sent to ${transactionData.phone} successfully!`)
+
+      } else if (isProcessing) {
+        // PROCESSING/QUEUED — deduct wallet, record as pending, webhook will update later
+        await supabase
+          .from('profiles')
+          .update({
+            wallet_balance: parseFloat(profile.wallet_balance) - parseFloat(transactionData.amount)
+          })
+          .eq('id', user.id)
+
+        await supabase.from('transactions').insert({
+          user_id: user.id,
+          type: 'data',
+          network: transactionData.network,
+          phone_number: transactionData.phone,
+          amount: transactionData.amount,
+          cost_price: transactionData.plan?.cost_price || 0,
+          status: 'pending',
+          reference,
+          description: transactionData.description,
+        })
+
+        await refreshProfile()
+        goToResult(true, `Your ${transactionData.plan?.plan_name} data order is being processed for ${transactionData.phone}. You will receive it shortly! ⏳`)
+
+      } else {
+        // FAILED — don't deduct wallet
+        await supabase.from('transactions').insert({
+          user_id: user.id,
+          type: 'data',
+          network: transactionData.network,
+          phone_number: transactionData.phone,
+          amount: transactionData.amount,
+          cost_price: transactionData.plan?.cost_price || 0,
+          status: 'failed',
+          reference,
+          description: transactionData.description,
+        })
+
+        goToResult(false, result.data?.msg || result.msg || 'Data purchase failed. Your wallet was not debited.')
+      }
+
+    } catch (error) {
+      console.log('Data error:', error)
+      goToResult(false, 'Network error. Your wallet was not debited.')
+    }
+  }
   
 
   return (
@@ -312,6 +501,7 @@ const PinConfirmation = () => {
               value={digit}
               onChange={(e) => handlePinInput(e.target.value, index)}
               onKeyDown={(e) => handleKeyDown(e, index)}
+              disabled={isProcessing}
               style={{ width: '56px', height: '56px', textAlign: 'center', fontSize: '24px', fontWeight: '700', border: '2px solid', borderColor: digit ? '#0d2246' : '#c5d5e8', borderRadius: '12px', background: digit ? '#f0f5fb' : '#ffffff', outline: 'none', color: '#0d2246' }}
             />
           ))}
