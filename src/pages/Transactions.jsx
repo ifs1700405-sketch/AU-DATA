@@ -179,7 +179,9 @@ const Transactions = () => {
             {transactions.map((txn) => (
               <div
                 key={txn.id}
+                onClick={() => navigate(`/transactions/${txn.id}`)}
                 style={{
+                  cursor: 'pointer',
                   background: '#ffffff',
                   border: '1px solid #e8f0f8',
                   borderRadius: '12px',

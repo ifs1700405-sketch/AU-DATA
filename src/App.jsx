@@ -16,6 +16,7 @@ import SupportCenter from './pages/SupportCenter'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import TransactionResult from './pages/TransactionResult'
+import TransactionDetails from './pages/TransactionDetails'
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
           <Route path="/buy-data" element={<BuyData />} />
           <Route path="/fund-wallet" element={<FundWallet />} />
           <Route path="/transactions" element={<Transactions />} />
+          <Route path="/transactions/:id" element={<TransactionDetails />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/pin-confirmation" element={<PinConfirmation />} />
           <Route path="/admin" element={<AdminDashboard />} />

@@ -208,7 +208,7 @@ const Dashboard = () => {
           </div>
         ) : (
           transactions.map((txn) => (
-            <div key={txn.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #f0f5fb' }}>
+            <div key={txn.id} onClick={() => navigate(`/transactions/${txn.id}`)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #f0f5fb', cursor: 'pointer' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ width: '38px', height: '38px', background: '#f0f5fb', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>
                   {txn.type === 'airtime' ? '📶' : txn.type === 'data' ? '📡' : '💳'}
