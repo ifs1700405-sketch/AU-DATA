@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
+import { normalizePhone, isValidPhone } from '../utils/phone'
 
 const networks = [
   { id: 'MTN', label: 'MTN', color: '#f5a623', bg: '#fff9f0' },
@@ -66,7 +67,7 @@ const BuyData = () => {
   const handleBuy = () => {
     if (!form.network) { toast.error('Please select a network'); return }
     if (form.network === 'MTN' && !form.mtnType) { toast.error('Please select data type'); return }
-    if (!form.phone || form.phone.length < 11) { toast.error('Enter a valid phone number'); return }
+    if (!isValidPhone(form.phone)) { toast.error('Enter a valid phone number'); return }
     if (!form.plan) { toast.error('Please select a data plan'); return }
     if (parseFloat(profile?.wallet_balance) < parseFloat(form.plan.selling_price)) {
       toast.error('Insufficient wallet balance'); return
@@ -139,7 +140,7 @@ const BuyData = () => {
             type="tel"
             placeholder="08012345678"
             value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            onChange={(e) => setForm({ ...form, phone: normalizePhone(e.target.value) })}
           />
         </div>
 

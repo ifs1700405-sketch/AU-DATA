@@ -4,11 +4,9 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 
-const formatPhone = (phone) => {
-  if (phone.startsWith('234')) return phone
-  if (phone.startsWith('0')) return '234' + phone.slice(1)
-  return '234' + phone
-}
+import { toInternational } from '../utils/phone'
+
+const formatPhone = (phone) => toInternational(phone)
 
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
 const SUPABASE_KEY = 'sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9'
