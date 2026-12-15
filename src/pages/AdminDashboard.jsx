@@ -31,6 +31,7 @@ const AdminDashboard = () => {
 
   // Forms
   const [editingPlan, setEditingPlan] = useState(null)
+  
   const [newPlan, setNewPlan] = useState({
     network: 'MTN',
     plan_type: 'SME',
@@ -39,7 +40,11 @@ const AdminDashboard = () => {
     cost_price: '',
     selling_price: '',
     smeplug_plan_id: '',
+    amsdata_plan_id: '',
+    ridamsub_plan_id: '',
+    selected_provider: 'SMEPlug',
   })
+
   const [newProvider, setNewProvider] = useState({
     name: '',
     api_url: '',
@@ -175,9 +180,11 @@ const AdminDashboard = () => {
   const fetchProviders = async () => {
     const { data } = await supabase
       .from('providers')
-      .select('*')
+      .select('id, name, api_url, is_active, created_at')
       .order('created_at', { ascending: true })
+
     setProviders(data || [])
+    
   }
 
   const fetchRoutes = async () => {
@@ -241,8 +248,13 @@ const AdminDashboard = () => {
   }
 
   const handleAddPlan = async () => {
-    if (!newPlan.plan_name || !newPlan.cost_price || !newPlan.selling_price || !newPlan.smeplug_plan_id) {
-      toast.error('Please fill in all fields including SMEPlug Plan ID')
+    const providerIdField = {
+      'SMEPlug': 'smeplug_plan_id',
+      'AMS DATA': 'amsdata_plan_id',
+      'Ridamsub': 'ridamsub_plan_id',
+    }[newPlan.selected_provider] || 'smeplug_plan_id'
+    if (!newPlan.plan_name || !newPlan.cost_price || !newPlan.selling_price || !newPlan[providerIdField]) {
+      toast.error(`Please fill in all fields including the ${newPlan.selected_provider} Plan ID`)
       return
     }
     const { error } = await supabase.from('data_plans').insert({
@@ -253,13 +265,27 @@ const AdminDashboard = () => {
       validity: newPlan.validity,
       cost_price: parseFloat(newPlan.cost_price),
       selling_price: parseFloat(newPlan.selling_price),
-      smeplug_plan_id: newPlan.smeplug_plan_id,
+      smeplug_plan_id: newPlan.smeplug_plan_id || null,
+      amsdata_plan_id: newPlan.amsdata_plan_id || null,
+      ridamsub_plan_id: newPlan.ridamsub_plan_id || null,
+      selected_provider: newPlan.selected_provider || 'SMEPlug',
     })
     if (error) {
       toast.error('Could not add plan')
     } else {
       toast.success('Plan added!')
-      setNewPlan({ network: 'MTN', plan_type: 'SME', plan_name: '', validity: '30 days', cost_price: '', selling_price: '', smeplug_plan_id: '' })
+      setNewPlan({
+        network: 'MTN',
+        plan_type: 'SME',
+        plan_name: '',
+        validity: '30 days',
+        cost_price: '',
+        selling_price: '',
+        smeplug_plan_id: '',
+        amsdata_plan_id: '',
+        ridamsub_plan_id: '',
+        selected_provider: 'SMEPlug',
+      })
       fetchPlans()
     }
   }
@@ -270,14 +296,19 @@ const AdminDashboard = () => {
     toast.success(`Plan ${!currentStatus ? 'activated' : 'deactivated'}`)
   }
 
+  
   const handleUpdatePlan = async (plan) => {
     const { error } = await supabase.from('data_plans').update({
       plan_name: plan.plan_name,
       validity: plan.validity,
       cost_price: parseFloat(plan.cost_price),
       selling_price: parseFloat(plan.selling_price),
-      smeplug_plan_id: plan.smeplug_plan_id,
+      smeplug_plan_id: plan.smeplug_plan_id || null,
+      amsdata_plan_id: plan.amsdata_plan_id || null,
+      ridamsub_plan_id: plan.ridamsub_plan_id || null,
+      selected_provider: plan.selected_provider || 'SMEPlug',
     }).eq('id', plan.id)
+
     if (error) {
       toast.error('Could not update plan')
     } else {
@@ -286,6 +317,7 @@ const AdminDashboard = () => {
       fetchPlans()
     }
   }
+
 
   const handleDeletePlan = async (planId) => {
     if (!window.confirm('Are you sure you want to delete this plan?')) return
@@ -631,10 +663,46 @@ const AdminDashboard = () => {
                   <input type="number" placeholder="Customer pays" value={newPlan.selling_price} onChange={(e) => setNewPlan({ ...newPlan, selling_price: e.target.value })} />
                 </div>
               </div>
+              
+              <div className="input-group">
+                <label>AMSData Plan ID (optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 1"
+                  value={newPlan.amsdata_plan_id}
+                  onChange={(e) =>
+                    setNewPlan({ ...newPlan, amsdata_plan_id: e.target.value })
+                  }
+                />
+              </div>
+              
+              <div className="input-group">
+                <label>API Provider for This Plan</label>
+                <select
+                  value={newPlan.selected_provider}
+                  onChange={(e) =>
+                    setNewPlan({ ...newPlan, selected_provider: e.target.value })
+                  }
+                >
+                  <option value="SMEPlug">SMEPlug</option>
+                  <option value="AMS DATA">AMS DATA</option>
+                  <option value="Ridamsub">Ridamsub</option>
+                </select>
+              </div>
+
+
               <div className="input-group">
                 <label>SMEPlug Plan ID</label>
                 <input type="text" placeholder="e.g. 173" value={newPlan.smeplug_plan_id} onChange={(e) => setNewPlan({ ...newPlan, smeplug_plan_id: e.target.value })} />
               </div>
+
+              <div className="input-group">
+                <label>Ridamsub Plan ID</label>
+                <input type="text" placeholder="Plan ID from your Ridamsub dashboard" value={newPlan.ridamsub_plan_id} onChange={(e) => setNewPlan({ ...newPlan, ridamsub_plan_id: e.target.value })} />
+              </div>
+              
+              
+
               <button className="btn-primary" onClick={handleAddPlan}>Add Plan</button>
             </div>
 
@@ -667,7 +735,60 @@ const AdminDashboard = () => {
                       <div className="input-group"><label>Cost Price (₦)</label><input type="number" value={editingPlan.cost_price} onChange={(e) => setEditingPlan({ ...editingPlan, cost_price: e.target.value })} /></div>
                       <div className="input-group"><label>Selling Price (₦)</label><input type="number" value={editingPlan.selling_price} onChange={(e) => setEditingPlan({ ...editingPlan, selling_price: e.target.value })} /></div>
                     </div>
-                    <div className="input-group"><label>SMEPlug Plan ID</label><input type="text" value={editingPlan.smeplug_plan_id} onChange={(e) => setEditingPlan({ ...editingPlan, smeplug_plan_id: e.target.value })} /></div>
+
+                    <div className="input-group">
+                      <label>SMEPlug Plan ID</label>
+                      <input
+                        type="text"
+                        value={editingPlan.smeplug_plan_id || ''}
+                        onChange={(e) =>
+                          setEditingPlan({ ...editingPlan, smeplug_plan_id: e.target.value })
+                        }
+                      />
+                    </div>
+                    
+                    <div className="input-group">
+                      <label>AMSData Plan ID</label>
+                      <input
+                        type="text"
+                        placeholder="Enter the plan ID from AMSData"
+                        value={editingPlan.amsdata_plan_id || ''}
+                        onChange={(e) =>
+                          setEditingPlan({
+                            ...editingPlan,
+                            amsdata_plan_id: e.target.value
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div className="input-group">
+                      <label>Ridamsub Plan ID</label>
+                      <input
+                        type="text"
+                        placeholder="Plan ID from your Ridamsub dashboard"
+                        value={editingPlan.ridamsub_plan_id || ''}
+                        onChange={(e) =>
+                          setEditingPlan({ ...editingPlan, ridamsub_plan_id: e.target.value })
+                        }
+                      />
+                    </div>
+
+                    <div className="input-group">
+                      <label>API Provider for This Plan</label>
+                      <select
+                        value={editingPlan.selected_provider || 'SMEPlug'}
+                        onChange={(e) =>
+                          setEditingPlan({ ...editingPlan, selected_provider: e.target.value })
+                        }
+                      >
+                        <option value="SMEPlug">SMEPlug</option>
+                        <option value="AMS DATA">AMS DATA</option>
+                        <option value="Ridamsub">Ridamsub</option>
+                      </select>
+                    </div>
+
+
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <button className="btn-primary" onClick={() => handleUpdatePlan(editingPlan)} style={{ flex: 1 }}>💾 Save Changes</button>
                       <button onClick={() => setEditingPlan(null)} style={{ flex: 1, background: '#f0f5fb', color: '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '14px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>Cancel</button>

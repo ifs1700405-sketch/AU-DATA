@@ -251,15 +251,19 @@ const PinConfirmation = () => {
       const result = await callAPI('buy_data', {
         phone: formatPhone(transactionData.phone),
         network: transactionData.network,
-        plan_id: transactionData.plan?.smeplug_plan_id,
+        plan_db_id: transactionData.plan?.id,
         plan_type: transactionData.plan?.plan_type || 'Standard',
         reference,
       })
 
       console.log('Data result:', result)
-      const isSuccess = result.data?.current_status === 'success' ||
-                  result.status === 'success' ||
-                  result.status === true
+      const isSuccess =
+        result.data?.current_status === 'success' ||
+        result.status === 'success' ||
+        result.data?.status === 'success' ||
+        result.data?.Status?.toLowerCase() === 'successful' ||
+        result.Status?.toLowerCase() === 'successful' ||
+        result.status === true
 
       if (isSuccess) {
         await supabase
@@ -359,12 +363,11 @@ const PinConfirmation = () => {
         return
       }
 
-      // Call SMEPlug
+      // Call data provider using the selected database plan
       const result = await callAPI('buy_data', {
         phone: formatPhone(transactionData.phone),
         network: transactionData.network,
-        plan_id: transactionData.plan?.smeplug_plan_id,
-        plan_type: transactionData.plan?.plan_type || 'Standard',
+        plan_db_id: transactionData.plan?.id,
         reference,
       })
 
