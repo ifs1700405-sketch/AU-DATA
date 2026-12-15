@@ -464,7 +464,7 @@ const AdminDashboard = () => {
       <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <p style={{ color: '#7aa3cc', fontSize: '11px' }}>Admin Panel</p>
-          <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>SIF Dashboard</h2>
+          <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}> SIF Dashboard </h2>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button onClick={() => navigate('/dashboard')} style={{ background: 'rgba(122,163,204,0.2)', border: '1px solid #7aa3cc', color: '#7aa3cc', borderRadius: '6px', padding: '6px 12px', fontSize: '11px', cursor: 'pointer', fontWeight: '600' }}>
