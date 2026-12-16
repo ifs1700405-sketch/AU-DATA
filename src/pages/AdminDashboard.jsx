@@ -22,6 +22,7 @@ const AdminDashboard = () => {
 
   // Data
   const [transactions, setTransactions] = useState([])
+  const [selectedTxn, setSelectedTxn] = useState(null)
   const [users, setUsers] = useState([])
   const [plans, setPlans] = useState([])
   const [pendingFunding, setPendingFunding] = useState([])
@@ -145,7 +146,7 @@ const AdminDashboard = () => {
   const fetchTransactions = async () => {
     const { data } = await supabase
       .from('transactions')
-      .select('*, profiles(full_name, phone)')
+      .select('*, profiles(full_name, phone, email, wallet_balance)')
       .order('created_at', { ascending: false })
       .limit(50)
     setTransactions(data || [])
@@ -464,7 +465,7 @@ const AdminDashboard = () => {
       <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <p style={{ color: '#7aa3cc', fontSize: '11px' }}>Admin Panel</p>
-          <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}> SIF Dashboard </h2>
+          <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>SIF Dashboard</h2>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button onClick={() => navigate('/dashboard')} style={{ background: 'rgba(122,163,204,0.2)', border: '1px solid #7aa3cc', color: '#7aa3cc', borderRadius: '6px', padding: '6px 12px', fontSize: '11px', cursor: 'pointer', fontWeight: '600' }}>
@@ -511,7 +512,7 @@ const AdminDashboard = () => {
             </div>
             <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px' }}>Recent Transactions</h3>
             {transactions.slice(0, 5).map((txn) => (
-              <div key={txn.id} style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '10px', padding: '12px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div key={txn.id} onClick={() => setSelectedTxn(txn)} style={{ cursor: 'pointer', background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '10px', padding: '12px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <p style={{ fontSize: '12px', fontWeight: '600', color: '#0d2246' }}>{txn.profiles?.full_name || 'User'}</p>
                   <p style={{ fontSize: '11px', color: '#5a7fa8' }}>{txn.description}</p>
@@ -531,7 +532,7 @@ const AdminDashboard = () => {
           <>
             <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '12px' }}>{transactions.length} total transactions</p>
             {transactions.map((txn) => (
-              <div key={txn.id} style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '10px', padding: '12px', marginBottom: '8px' }}>
+              <div key={txn.id} onClick={() => setSelectedTxn(txn)} style={{ cursor: 'pointer', background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '10px', padding: '12px', marginBottom: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                   <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246' }}>{txn.profiles?.full_name || 'User'}</p>
                   <p style={{ fontSize: '14px', fontWeight: '700', color: '#0d2246' }}>₦{parseFloat(txn.amount).toLocaleString()}</p>
@@ -947,6 +948,67 @@ const AdminDashboard = () => {
       </div>
 
       <div style={{ height: '20px' }} />
+
+      {/* ── TRANSACTION DETAILS (opens when a transaction is tapped) ── */}
+      {selectedTxn && (() => {
+        const t = selectedTxn
+        const isFunding = t.type === 'wallet_funding'
+        const hasCost = !isFunding && t.cost_price !== null && t.cost_price !== undefined && parseFloat(t.cost_price) > 0
+        const profit = hasCost ? parseFloat(t.amount) - parseFloat(t.cost_price) : null
+        const rows = [
+          { label: 'Customer', value: t.profiles?.full_name || 'User' },
+          t.profiles?.phone && { label: 'Customer Phone', value: t.profiles.phone },
+          t.profiles?.email && { label: 'Customer Email', value: t.profiles.email },
+          t.profiles?.wallet_balance !== undefined && { label: 'Wallet Balance Now', value: `₦${parseFloat(t.profiles.wallet_balance || 0).toLocaleString()}` },
+          { label: 'Type', value: t.type },
+          t.network && { label: 'Network', value: t.network },
+          t.phone_number && { label: 'Sent To', value: t.phone_number },
+          { label: 'Description', value: t.description },
+          hasCost && { label: 'Cost Price', value: `₦${parseFloat(t.cost_price).toLocaleString()}` },
+          hasCost && { label: 'Profit', value: `₦${profit.toLocaleString()}` },
+          { label: 'Date & Time', value: new Date(t.created_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) },
+          { label: 'Reference', value: t.reference },
+          { label: 'Transaction ID', value: t.id },
+        ].filter(Boolean)
+        const closeAndRefresh = () => { setSelectedTxn(null); fetchTransactions() }
+
+        return (
+          <div onClick={() => setSelectedTxn(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(13,34,70,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 1000 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: '#ffffff', width: '100%', maxWidth: '480px', maxHeight: '88vh', overflowY: 'auto', borderRadius: '16px 16px 0 0', padding: '20px 16px 24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: '700', color: '#0d2246' }}>Transaction Details</h3>
+                <button onClick={() => setSelectedTxn(null)} style={{ background: 'transparent', border: 'none', fontSize: '20px', color: '#5a7fa8', cursor: 'pointer' }}>✕</button>
+              </div>
+
+              <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+                <p style={{ fontSize: '26px', fontWeight: '700', color: '#0d2246' }}>{isFunding ? '+' : '-'}₦{parseFloat(t.amount).toLocaleString()}</p>
+                <span style={{ display: 'inline-block', marginTop: '6px', fontSize: '11px', padding: '3px 12px', borderRadius: '20px', fontWeight: '600', ...getStatusStyle(t.status) }}>{t.status}</span>
+              </div>
+
+              <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '4px 14px', border: '1px solid #c5d5e8', marginBottom: '14px' }}>
+                {rows.map((row, i) => (
+                  <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', gap: '14px', padding: '10px 0', borderBottom: i < rows.length - 1 ? '1px solid #dfe9f5' : 'none' }}>
+                    <span style={{ fontSize: '11px', color: '#5a7fa8', flexShrink: 0 }}>{row.label}</span>
+                    <span style={{ fontSize: '11px', fontWeight: '600', color: '#0d2246', textAlign: 'right', wordBreak: 'break-all' }}>{row.value}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Admin actions for pending data orders */}
+              {t.type === 'data' && t.status === 'pending' && (
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button onClick={async () => { await handleMarkDataSuccess(t); closeAndRefresh() }} style={{ flex: 1, background: '#e6f5ee', color: '#1a7f4b', border: 'none', borderRadius: '8px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
+                    ✅ Mark Delivered
+                  </button>
+                  <button onClick={async () => { await handleRefundAndFail(t); closeAndRefresh() }} style={{ flex: 1, background: '#fdecea', color: '#c0392b', border: 'none', borderRadius: '8px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
+                    ↩️ Refund & Fail
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }
