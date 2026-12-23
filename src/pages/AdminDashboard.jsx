@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
+import ProvidersPanel from './ProvidersPanel'
 
 const AdminDashboard = () => {
   const navigate = useNavigate()
@@ -42,7 +43,6 @@ const AdminDashboard = () => {
     selling_price: '',
     smeplug_plan_id: '',
     amsdata_plan_id: '',
-    ridamsub_plan_id: '',
     selected_provider: 'SMEPlug',
   })
 
@@ -249,13 +249,9 @@ const AdminDashboard = () => {
   }
 
   const handleAddPlan = async () => {
-    const providerIdField = {
-      'SMEPlug': 'smeplug_plan_id',
-      'AMS DATA': 'amsdata_plan_id',
-      'Ridamsub': 'ridamsub_plan_id',
-    }[newPlan.selected_provider] || 'smeplug_plan_id'
-    if (!newPlan.plan_name || !newPlan.cost_price || !newPlan.selling_price || !newPlan[providerIdField]) {
-      toast.error(`Please fill in all fields including the ${newPlan.selected_provider} Plan ID`)
+    const needsSmeId = newPlan.selected_provider === 'SMEPlug'
+    if (!newPlan.plan_name || !newPlan.cost_price || !newPlan.selling_price || (needsSmeId && !newPlan.smeplug_plan_id)) {
+      toast.error(needsSmeId ? 'Please fill in all fields including the SMEPlug Plan ID' : 'Please fill in name, cost price and selling price')
       return
     }
     const { error } = await supabase.from('data_plans').insert({
@@ -268,7 +264,6 @@ const AdminDashboard = () => {
       selling_price: parseFloat(newPlan.selling_price),
       smeplug_plan_id: newPlan.smeplug_plan_id || null,
       amsdata_plan_id: newPlan.amsdata_plan_id || null,
-      ridamsub_plan_id: newPlan.ridamsub_plan_id || null,
       selected_provider: newPlan.selected_provider || 'SMEPlug',
     })
     if (error) {
@@ -284,7 +279,6 @@ const AdminDashboard = () => {
         selling_price: '',
         smeplug_plan_id: '',
         amsdata_plan_id: '',
-        ridamsub_plan_id: '',
         selected_provider: 'SMEPlug',
       })
       fetchPlans()
@@ -306,7 +300,6 @@ const AdminDashboard = () => {
       selling_price: parseFloat(plan.selling_price),
       smeplug_plan_id: plan.smeplug_plan_id || null,
       amsdata_plan_id: plan.amsdata_plan_id || null,
-      ridamsub_plan_id: plan.ridamsub_plan_id || null,
       selected_provider: plan.selected_provider || 'SMEPlug',
     }).eq('id', plan.id)
 
@@ -328,30 +321,6 @@ const AdminDashboard = () => {
     } else {
       toast.success('Plan deleted!')
       fetchPlans()
-    }
-  }
-
-  const handleAddProvider = async () => {
-    if (!newProvider.name || !newProvider.api_url || !newProvider.api_key) {
-      toast.error('Please fill in all fields')
-      return
-    }
-    const { error } = await supabase.from('providers').insert({
-      name: newProvider.name,
-      api_url: newProvider.api_url,
-      api_key: newProvider.api_key,
-      request_format: {
-        method: 'POST', auth_type: 'apikey',
-        body: { network_field: 'network', plan_field: 'plan', phone_field: 'mobile', network_format: 'id' }
-      },
-      success_check: 'status_success'
-    })
-    if (error) {
-      toast.error('Could not add provider')
-    } else {
-      toast.success('Provider added!')
-      setNewProvider({ name: '', api_url: '', api_key: '' })
-      fetchProviders()
     }
   }
 
@@ -666,18 +635,6 @@ const AdminDashboard = () => {
               </div>
               
               <div className="input-group">
-                <label>AMSData Plan ID (optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 1"
-                  value={newPlan.amsdata_plan_id}
-                  onChange={(e) =>
-                    setNewPlan({ ...newPlan, amsdata_plan_id: e.target.value })
-                  }
-                />
-              </div>
-              
-              <div className="input-group">
                 <label>API Provider for This Plan</label>
                 <select
                   value={newPlan.selected_provider}
@@ -686,8 +643,9 @@ const AdminDashboard = () => {
                   }
                 >
                   <option value="SMEPlug">SMEPlug</option>
-                  <option value="AMS DATA">AMS DATA</option>
-                  <option value="Ridamsub">Ridamsub</option>
+                  {providers.filter((p) => p.is_active).map((p) => (
+                    <option key={p.id} value={p.name}>{p.name}</option>
+                  ))}
                 </select>
               </div>
 
@@ -697,12 +655,9 @@ const AdminDashboard = () => {
                 <input type="text" placeholder="e.g. 173" value={newPlan.smeplug_plan_id} onChange={(e) => setNewPlan({ ...newPlan, smeplug_plan_id: e.target.value })} />
               </div>
 
-              <div className="input-group">
-                <label>Ridamsub Plan ID</label>
-                <input type="text" placeholder="Plan ID from your Ridamsub dashboard" value={newPlan.ridamsub_plan_id} onChange={(e) => setNewPlan({ ...newPlan, ridamsub_plan_id: e.target.value })} />
-              </div>
-              
-              
+              <p style={{ fontSize: '11px', color: '#5a7fa8', marginBottom: '12px' }}>
+                Plan IDs for other providers are set in the 🔌 Providers tab → Plan IDs.
+              </p>
 
               <button className="btn-primary" onClick={handleAddPlan}>Add Plan</button>
             </div>
@@ -748,32 +703,9 @@ const AdminDashboard = () => {
                       />
                     </div>
                     
-                    <div className="input-group">
-                      <label>AMSData Plan ID</label>
-                      <input
-                        type="text"
-                        placeholder="Enter the plan ID from AMSData"
-                        value={editingPlan.amsdata_plan_id || ''}
-                        onChange={(e) =>
-                          setEditingPlan({
-                            ...editingPlan,
-                            amsdata_plan_id: e.target.value
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="input-group">
-                      <label>Ridamsub Plan ID</label>
-                      <input
-                        type="text"
-                        placeholder="Plan ID from your Ridamsub dashboard"
-                        value={editingPlan.ridamsub_plan_id || ''}
-                        onChange={(e) =>
-                          setEditingPlan({ ...editingPlan, ridamsub_plan_id: e.target.value })
-                        }
-                      />
-                    </div>
+                    <p style={{ fontSize: '11px', color: '#5a7fa8', marginBottom: '12px' }}>
+                      Plan IDs for other providers are set in the 🔌 Providers tab → Plan IDs.
+                    </p>
 
                     <div className="input-group">
                       <label>API Provider for This Plan</label>
@@ -784,8 +716,9 @@ const AdminDashboard = () => {
                         }
                       >
                         <option value="SMEPlug">SMEPlug</option>
-                        <option value="AMS DATA">AMS DATA</option>
-                        <option value="Ridamsub">Ridamsub</option>
+                        {providers.filter((p) => p.is_active).map((p) => (
+                                <option key={p.id} value={p.name}>{p.name}</option>
+                        ))}
                       </select>
                     </div>
 
@@ -804,13 +737,7 @@ const AdminDashboard = () => {
         {/* ── PROVIDERS ── */}
         {activeTab === 'providers' && (
           <>
-            <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px' }}>➕ Add New Provider</h3>
-              <div className="input-group"><label>Provider Name</label><input type="text" placeholder="e.g. AMS Data" value={newProvider.name} onChange={(e) => setNewProvider({ ...newProvider, name: e.target.value })} /></div>
-              <div className="input-group"><label>API URL</label><input type="text" placeholder="https://provider.com/api/data/" value={newProvider.api_url} onChange={(e) => setNewProvider({ ...newProvider, api_url: e.target.value })} /></div>
-              <div className="input-group"><label>API Key</label><input type="text" placeholder="Your API key" value={newProvider.api_key} onChange={(e) => setNewProvider({ ...newProvider, api_key: e.target.value })} /></div>
-              <button className="btn-primary" onClick={handleAddProvider}>Add Provider</button>
-            </div>
+            <ProvidersPanel plans={plans} onChanged={fetchProviders} />
 
             <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px' }}>🔀 Provider Routing</h3>
             <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '12px' }}>Set which provider handles each network and data type</p>
@@ -826,20 +753,6 @@ const AdminDashboard = () => {
               </div>
             ))}
 
-            <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px', marginTop: '20px' }}>📋 All Providers</h3>
-            {providers.map((provider) => (
-              <div key={provider.id} style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '10px', padding: '12px', marginBottom: '8px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246' }}>{provider.name}</p>
-                    <p style={{ fontSize: '11px', color: '#5a7fa8' }}>{provider.api_url}</p>
-                  </div>
-                  <span style={{ background: provider.is_active ? '#e6f5ee' : '#fdecea', color: provider.is_active ? '#1a7f4b' : '#c0392b', fontSize: '11px', padding: '4px 10px', borderRadius: '20px', fontWeight: '600' }}>
-                    {provider.is_active ? 'Active' : 'Inactive'}
-                  </span>
-                </div>
-              </div>
-            ))}
           </>
         )}
 
