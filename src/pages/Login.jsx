@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
+import { Mail, Lock } from 'lucide-react'
+import { AuthLayout, Field, SubmitButton } from '../components/AuthLayout'
 
 const Login = () => {
   const navigate = useNavigate()
@@ -33,51 +35,22 @@ const Login = () => {
   }
 
   return (
-    <div className="app-container">
-      <div style={{ background: '#0d2246', padding: '50px 20px 30px', textAlign: 'center' }}>
-        <h1 style={{ fontSize: '36px', fontWeight: '700', color: '#ffffff', letterSpacing: '4px' }}>SIF</h1>
-        <p style={{ color: '#7aa3cc', fontSize: '13px', marginTop: '6px' }}>Welcome back!</p>
-      </div>
-      <div style={{ padding: '30px 20px', background: '#ffffff', borderRadius: '24px 24px 0 0', marginTop: '-16px', minHeight: '70vh' }}>
-        <h2 style={{ fontSize: '20px', fontWeight: '600', color: '#0d2246', marginBottom: '24px' }}>
-          Login to your account
-        </h2>
-        <div className="input-group">
-          <label>Email Address</label>
-          <input
-            type="email"
-            name="email"
-            placeholder="john@email.com"
-            value={form.email}
-            onChange={handleChange}
-          />
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in to continue to SIF"
+      footer={<>Don't have an account? <Link to="/register" className="font-semibold text-navy-900 no-underline">Register</Link></>}
+    >
+      <form onSubmit={(e) => { e.preventDefault(); handleLogin() }}>
+        <Field label="Email address" icon={Mail} type="email" name="email" placeholder="john@email.com" autoComplete="email" value={form.email} onChange={handleChange} />
+        <Field label="Password" icon={Lock} password name="password" placeholder="Enter your password" autoComplete="current-password" value={form.password} onChange={handleChange} />
+
+        <div className="-mt-1 mb-6 text-right">
+          <Link to="/forgot-password" className="text-[13px] font-medium text-navy-700 no-underline">Forgot password?</Link>
         </div>
-        <div className="input-group">
-          <label>Password</label>
-          <input
-            type="password"
-            name="password"
-            placeholder="••••••••"
-            value={form.password}
-            onChange={handleChange}
-          />
-        </div>
-        <div style={{ textAlign: 'right', marginBottom: '24px' }}>
-          <Link to="/forgot-password" style={{ fontSize: '13px', color: '#0d2246', fontWeight: '500', textDecoration: 'none' }}>
-            Forgot password?
-          </Link>
-        </div>
-        <button className="btn-primary" onClick={handleLogin} disabled={loading}>
-          {loading ? 'Logging in...' : 'Login'}
-        </button>
-        <p style={{ textAlign: 'center', fontSize: '13px', color: '#5a7fa8', marginTop: '20px' }}>
-          Don't have an account?{' '}
-          <Link to="/register" style={{ color: '#0d2246', fontWeight: '600', textDecoration: 'none' }}>
-            Register
-          </Link>
-        </p>
-      </div>
-    </div>
+
+        <SubmitButton loading={loading} loadingText="Logging in…">Log in</SubmitButton>
+      </form>
+    </AuthLayout>
   )
 }
 

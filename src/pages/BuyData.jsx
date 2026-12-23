@@ -1,35 +1,26 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Gift, Radio, Signal, Smartphone, Check, Loader2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { normalizePhone, isValidPhone } from '../utils/phone'
-
-const networks = [
-  { id: 'MTN', label: 'MTN', color: '#f5a623', bg: '#fff9f0' },
-  { id: 'Airtel', label: 'Airtel', color: '#e02020', bg: '#fff5f5' },
-  { id: 'Glo', label: 'Glo', color: '#008000', bg: '#f0fff0' },
-  { id: '9mobile', label: '9mobile', color: '#006633', bg: '#f0fff5' },
-]
+import {
+  PageHeader, SectionLabel, NetworkPicker, SummaryRow, PrimaryButton, WalletStrip, Skeleton, money,
+} from '../components/ui'
 
 const mtnTypes = [
-  { id: 'SME', label: 'SME', icon: '📶', desc: 'Cheapest rates' },
-  { id: 'Gifting', label: 'Gifting', icon: '🎁', desc: 'MTN gifting plans' },
-  { id: 'Data Share', label: 'Data Share', icon: '📡', desc: 'Share from SIM' },
+  { id: 'SME', label: 'SME', icon: Signal, desc: 'Cheapest rates' },
+  { id: 'Gifting', label: 'Gifting', icon: Gift, desc: 'MTN gifting' },
+  { id: 'Data Share', label: 'Data Share', icon: Radio, desc: 'Share from SIM' },
 ]
 
 const BuyData = () => {
   const navigate = useNavigate()
-  const { user, profile } = useAuth()
-  const [loading, setLoading] = useState(false)
+  const { profile } = useAuth()
   const [plans, setPlans] = useState([])
   const [loadingPlans, setLoadingPlans] = useState(false)
-  const [form, setForm] = useState({
-    network: '',
-    mtnType: '',
-    phone: '',
-    plan: null,
-  })
+  const [form, setForm] = useState({ network: '', mtnType: '', phone: '', plan: null })
 
   useEffect(() => {
     if (form.network === 'MTN' && form.mtnType) {
@@ -41,7 +32,7 @@ const BuyData = () => {
 
   const fetchPlans = async (network, planType) => {
     setLoadingPlans(true)
-    setForm(prev => ({ ...prev, plan: null }))
+    setForm((prev) => ({ ...prev, plan: null }))
 
     let query = supabase
       .from('data_plans')
@@ -81,131 +72,125 @@ const BuyData = () => {
         amount: form.plan.selling_price,
         plan: form.plan,
         description: `${form.network} ${form.plan.plan_name} Data → ${form.phone}`,
-      }
+      },
     })
   }
 
+  const showPlans = (form.network && form.network !== 'MTN') || (form.network === 'MTN' && form.mtnType)
+
   return (
-    <div className="app-container">
-      <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button onClick={() => navigate('/dashboard')} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>←</button>
-        <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>Buy Data</h2>
-      </div>
+    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-8">
+      <PageHeader title="Buy Data" onBack={() => navigate('/dashboard')} />
 
-      <div style={{ padding: '20px 16px' }}>
+      <div className="px-4 pt-5">
+        <WalletStrip balance={profile?.wallet_balance} />
 
-        <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '12px 16px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <p style={{ fontSize: '13px', color: '#5a7fa8' }}>Wallet Balance</p>
-          <p style={{ fontSize: '15px', fontWeight: '700', color: '#0d2246' }}>
-            ₦{parseFloat(profile?.wallet_balance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
-          </p>
+        <SectionLabel>Select network</SectionLabel>
+        <div className="mb-5">
+          <NetworkPicker value={form.network} onChange={handleNetworkSelect} />
         </div>
 
-        {/* Select Network */}
-        <p style={{ fontSize: '13px', color: '#5a7fa8', fontWeight: '600', marginBottom: '10px' }}>Select Network</p>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '8px', marginBottom: '20px' }}>
-          {networks.map((net) => (
-            <button
-              key={net.id}
-              onClick={() => handleNetworkSelect(net.id)}
-              style={{ background: form.network === net.id ? net.color : net.bg, color: form.network === net.id ? '#ffffff' : net.color, border: `2px solid ${net.color}`, borderRadius: '10px', padding: '10px 4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer', transition: 'all 0.2s' }}>
-              {net.label}
-            </button>
-          ))}
-        </div>
-
-        {/* MTN Data Type Selection */}
         {form.network === 'MTN' && (
-          <>
-            <p style={{ fontSize: '13px', color: '#5a7fa8', fontWeight: '600', marginBottom: '10px' }}>Select Data Type</p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '20px' }}>
-              {mtnTypes.map((type) => (
-                <button
-                  key={type.id}
-                  onClick={() => setForm({ ...form, mtnType: type.id, plan: null })}
-                  style={{ background: form.mtnType === type.id ? '#0d2246' : '#f0f5fb', color: form.mtnType === type.id ? '#ffffff' : '#0d2246', border: `2px solid ${form.mtnType === type.id ? '#0d2246' : '#c5d5e8'}`, borderRadius: '10px', padding: '12px 6px', fontSize: '11px', fontWeight: '700', cursor: 'pointer', textAlign: 'center', transition: 'all 0.2s' }}>
-                  <div style={{ fontSize: '18px', marginBottom: '4px' }}>{type.icon}</div>
-                  <div>{type.label}</div>
-                  <div style={{ fontSize: '9px', opacity: 0.7, marginTop: '2px' }}>{type.desc}</div>
-                </button>
-              ))}
+          <div className="mb-5">
+            <SectionLabel>Select data type</SectionLabel>
+            <div className="grid grid-cols-3 gap-2">
+              {mtnTypes.map((type) => {
+                const active = form.mtnType === type.id
+                const Icon = type.icon
+                return (
+                  <button
+                    key={type.id}
+                    type="button"
+                    onClick={() => setForm({ ...form, mtnType: type.id, plan: null })}
+                    className={`flex flex-col items-center rounded-2xl border-2 px-1.5 py-3 text-center transition active:scale-95 ${
+                      active ? 'border-navy-900 bg-navy-900 text-white' : 'border-navy-100 bg-white text-navy-900 hover:border-navy-200'
+                    }`}
+                  >
+                    <Icon size={18} className="mb-1.5" />
+                    <span className="text-[12px] font-bold">{type.label}</span>
+                    <span className={`mt-0.5 text-[10px] ${active ? 'text-navy-200' : 'text-navy-400'}`}>{type.desc}</span>
+                  </button>
+                )
+              })}
             </div>
-          </>
+          </div>
         )}
 
-        {/* Phone Number */}
-        <div className="input-group">
-          <label>Phone Number</label>
-          <input
-            type="tel"
-            placeholder="08012345678"
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: normalizePhone(e.target.value) })}
-          />
+        <div className="mb-5">
+          <label htmlFor="phone" className="mb-1.5 block text-[13px] font-medium text-navy-600">Phone number</label>
+          <div className="relative">
+            <Smartphone size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400" />
+            <input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="08012345678"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: normalizePhone(e.target.value) })}
+              className="w-full rounded-xl border border-navy-200 bg-white py-3 pl-10 pr-4 text-sm text-navy-900 outline-none transition placeholder:text-navy-300 focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10"
+            />
+          </div>
         </div>
 
-        {/* Data Plans */}
-        {(form.network && form.network !== 'MTN') || (form.network === 'MTN' && form.mtnType) ? (
-          <div style={{ marginBottom: '20px' }}>
-            <p style={{ fontSize: '13px', color: '#5a7fa8', fontWeight: '600', marginBottom: '10px' }}>Select Plan</p>
+        {showPlans && (
+          <div className="mb-5">
+            <SectionLabel>Select plan</SectionLabel>
             {loadingPlans ? (
-              <div style={{ textAlign: 'center', padding: '20px', color: '#5a7fa8', fontSize: '13px' }}>Loading plans...</div>
+              <div className="space-y-2">
+                {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+              </div>
             ) : plans.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '20px', background: '#f0f5fb', borderRadius: '12px' }}>
-                <p style={{ fontSize: '13px', color: '#5a7fa8' }}>No plans available yet</p>
+              <div className="rounded-2xl bg-navy-50 px-4 py-6 text-center text-[13px] text-navy-500">
+                No plans available yet
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {plans.map((plan) => (
-                  <button
-                    key={plan.id}
-                    onClick={() => setForm({ ...form, plan })}
-                    style={{ background: form.plan?.id === plan.id ? '#f0f5fb' : '#ffffff', border: `2px solid ${form.plan?.id === plan.id ? '#0d2246' : '#c5d5e8'}`, borderRadius: '12px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', transition: 'all 0.2s', textAlign: 'left' }}>
-                    <div>
-                      <p style={{ fontSize: '14px', fontWeight: '700', color: '#0d2246', marginBottom: '2px' }}>{plan.plan_name}</p>
-                      <p style={{ fontSize: '11px', color: '#5a7fa8' }}>{plan.validity} • {plan.data_size}</p>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <p style={{ fontSize: '16px', fontWeight: '700', color: '#0d2246' }}>₦{parseFloat(plan.selling_price).toLocaleString()}</p>
-                      {form.plan?.id === plan.id && (
-                        <span style={{ fontSize: '10px', background: '#0d2246', color: '#ffffff', padding: '2px 8px', borderRadius: '20px' }}>Selected ✓</span>
-                      )}
-                    </div>
-                  </button>
-                ))}
+              <div className="space-y-2">
+                {plans.map((plan) => {
+                  const active = form.plan?.id === plan.id
+                  return (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      onClick={() => setForm({ ...form, plan })}
+                      className={`flex w-full items-center justify-between rounded-2xl border-2 px-4 py-3.5 text-left transition active:scale-[0.99] ${
+                        active ? 'border-navy-900 bg-navy-50' : 'border-navy-100 bg-white hover:border-navy-200'
+                      }`}
+                    >
+                      <div>
+                        <p className="text-sm font-bold text-navy-900">{plan.plan_name}</p>
+                        <p className="mt-0.5 text-[11px] text-navy-500">{[plan.validity, plan.data_size].filter(Boolean).join(' • ')}</p>
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <p className="text-base font-bold text-navy-900">{money(plan.selling_price)}</p>
+                        <span className={`grid h-5 w-5 place-items-center rounded-full ${active ? 'bg-navy-900 text-white' : 'border border-navy-200'}`}>
+                          {active && <Check size={13} strokeWidth={3} />}
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })}
               </div>
             )}
           </div>
-        ) : null}
+        )}
 
-        {/* Order Summary */}
         {form.plan && form.phone && (
-          <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '14px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
-            <p style={{ fontSize: '12px', fontWeight: '600', color: '#5a7fa8', marginBottom: '8px' }}>Order Summary</p>
-            {[
-              { label: 'Network', value: form.network },
-              { label: 'Type', value: form.mtnType || 'Standard' },
-              { label: 'Plan', value: form.plan.plan_name },
-              { label: 'Validity', value: form.plan.validity },
-              { label: 'Phone', value: form.phone },
-              { label: 'Amount', value: `₦${parseFloat(form.plan.selling_price).toLocaleString()}` },
-            ].map((item) => (
-              <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <span style={{ fontSize: '12px', color: '#5a7fa8' }}>{item.label}</span>
-                <span style={{ fontSize: '12px', fontWeight: '600', color: '#0d2246' }}>{item.value}</span>
-              </div>
-            ))}
+          <div className="mb-5 rounded-2xl border border-navy-100 bg-navy-50 px-4 py-3">
+            <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-navy-500">Order summary</p>
+            <SummaryRow label="Network" value={form.network} />
+            <SummaryRow label="Type" value={form.mtnType || 'Standard'} />
+            <SummaryRow label="Plan" value={form.plan.plan_name} />
+            {form.plan.validity && <SummaryRow label="Validity" value={form.plan.validity} />}
+            <SummaryRow label="Phone" value={form.phone} />
+            <div className="mt-1 border-t border-navy-100 pt-1">
+              <SummaryRow label="You pay" value={money(form.plan.selling_price)} />
+            </div>
           </div>
         )}
 
-        <button
-          className="btn-primary"
-          onClick={handleBuy}
-          disabled={loading || !form.plan || !form.phone}
-        >
-          {loading ? 'Processing...' : 'Continue to PIN'}
-        </button>
-
+        <PrimaryButton onClick={handleBuy} disabled={!form.plan || !form.phone}>
+          Continue to PIN
+        </PrimaryButton>
       </div>
     </div>
   )

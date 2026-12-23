@@ -1,14 +1,37 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+@layer theme, base, components, utilities;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --color-navy-50: #f5f8fc;
+  --color-navy-100: #e8f0f8;
+  --color-navy-200: #c5d5e8;
+  --color-navy-300: #9db8d6;
+  --color-navy-400: #7aa3cc;
+  --color-navy-500: #5a7fa8;
+  --color-navy-600: #2f5280;
+  --color-navy-700: #1e3a5f;
+  --color-navy-800: #14305a;
+  --color-navy-900: #0d2246;
+  --color-navy-950: #081734;
+}
+
+/* The old reset lives in the base layer so Tailwind utilities can override it */
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: var(--font-sans);
+  }
 }
 
 :root {
   --primary: #0d2246;
   --primary-light: #1e3a5f;
-  --primary-fade: #f0f5fb;
+  --primary-fade: #f5f8fc;
   --accent: #7aa3cc;
   --white: #ffffff;
   --text-dark: #0d2246;
@@ -24,6 +47,7 @@ body {
   background-color: var(--bg);
   color: var(--text-dark);
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
 }
 
 .app-container {
@@ -44,16 +68,21 @@ body {
   background: var(--primary);
   color: var(--white);
   border: none;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 14px;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s, transform 0.1s;
+  box-shadow: 0 6px 16px rgba(13, 34, 70, 0.18);
 }
 
 .btn-primary:hover {
-  opacity: 0.9;
+  opacity: 0.92;
+}
+
+.btn-primary:active {
+  transform: scale(0.99);
 }
 
 .btn-primary:disabled {
@@ -89,18 +118,19 @@ body {
 .input-group select {
   width: 100%;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 12px 14px;
   font-size: 14px;
   color: var(--text-dark);
-  background: var(--primary-fade);
+  background: var(--white);
   outline: none;
-  transition: border 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .input-group input:focus,
 .input-group select:focus {
   border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(13, 34, 70, 0.1);
 }
 
 .card {

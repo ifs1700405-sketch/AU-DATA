@@ -1,7 +1,23 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Wifi, Smartphone, ArrowDownLeft, Wallet, ChevronRight, Inbox } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
+import { PageHeader, StatusBadge, Skeleton, Empty, money } from '../components/ui'
+
+const typeIcon = { airtime: Smartphone, data: Wifi, wallet_funding: ArrowDownLeft }
+
+const filters = [
+  { id: 'all', label: 'All' },
+  { id: 'airtime', label: 'Airtime' },
+  { id: 'data', label: 'Data' },
+  { id: 'wallet_funding', label: 'Funding' },
+]
+
+const formatDate = (d) =>
+  new Date(d).toLocaleDateString('en-NG', {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  })
 
 const Transactions = () => {
   const navigate = useNavigate()
@@ -31,229 +47,72 @@ const Transactions = () => {
     setLoading(false)
   }
 
-  const getStatusStyle = (status) => {
-    const styles = {
-      success: { background: '#e6f5ee', color: '#1a7f4b' },
-      pending: { background: '#fff5e0', color: '#b07c00' },
-      failed: { background: '#fdecea', color: '#c0392b' },
-    }
-    return styles[status] || styles.pending
-  }
-
-  const getTypeIcon = (type) => {
-    const icons = {
-      airtime: '📶',
-      data: '📡',
-      wallet_funding: '💳',
-    }
-    return icons[type] || '💰'
-  }
-
-  const getTypeLabel = (type) => {
-    const labels = {
-      airtime: 'Airtime',
-      data: 'Data',
-      wallet_funding: 'Wallet Funding',
-    }
-    return labels[type] || type
-  }
-
-  const filters = [
-    { id: 'all', label: 'All' },
-    { id: 'airtime', label: 'Airtime' },
-    { id: 'data', label: 'Data' },
-    { id: 'wallet_funding', label: 'Funding' },
-  ]
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-NG', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  }
-
   return (
-    <div className="app-container">
+    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-8">
+      <PageHeader title="Transaction history" onBack={() => navigate('/dashboard')} />
 
-      {/* Header */}
-      <div style={{
-        background: '#0d2246',
-        padding: '16px 20px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-      }}>
-        <button
-          onClick={() => navigate('/dashboard')}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: '#7aa3cc',
-            fontSize: '20px',
-            cursor: 'pointer',
-          }}>
-          ←
-        </button>
-        <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>
-          Transaction History
-        </h2>
-      </div>
-
-      {/* Filter Tabs */}
-      <div style={{
-        display: 'flex',
-        gap: '8px',
-        padding: '12px 16px',
-        background: '#ffffff',
-        borderBottom: '1px solid #e8f0f8',
-        overflowX: 'auto',
-      }}>
+      <div className="flex gap-2 overflow-x-auto border-b border-navy-100 bg-white px-4 py-3">
         {filters.map((f) => (
           <button
             key={f.id}
+            type="button"
             onClick={() => setFilter(f.id)}
-            style={{
-              background: filter === f.id ? '#0d2246' : '#f0f5fb',
-              color: filter === f.id ? '#ffffff' : '#5a7fa8',
-              border: 'none',
-              borderRadius: '20px',
-              padding: '6px 16px',
-              fontSize: '12px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.2s',
-            }}>
+            className={`whitespace-nowrap rounded-full border-0 px-4 py-1.5 text-xs font-semibold transition ${
+              filter === f.id ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-500 hover:bg-navy-100'
+            }`}
+          >
             {f.label}
           </button>
         ))}
       </div>
 
-      <div style={{ padding: '16px' }}>
-
+      <div className="px-4 pt-4">
         {loading ? (
-          <div style={{
-            textAlign: 'center',
-            padding: '40px',
-            color: '#5a7fa8',
-            fontSize: '13px',
-          }}>
-            Loading transactions...
+          <div className="space-y-2.5">
+            {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-[72px] w-full" />)}
           </div>
         ) : transactions.length === 0 ? (
-          <div style={{
-            textAlign: 'center',
-            padding: '60px 20px',
-            background: '#f0f5fb',
-            borderRadius: '16px',
-            marginTop: '20px',
-          }}>
-            <p style={{ fontSize: '40px', marginBottom: '12px' }}>📭</p>
-            <p style={{
-              fontSize: '15px',
-              fontWeight: '600',
-              color: '#0d2246',
-              marginBottom: '6px',
-            }}>
-              No transactions yet
-            </p>
-            <p style={{ fontSize: '12px', color: '#5a7fa8' }}>
-              Your transaction history will appear here
-            </p>
+          <div className="mt-4">
+            <Empty icon={Inbox} title="No transactions yet" text="Your transaction history will appear here" />
           </div>
         ) : (
           <>
-            {/* Transaction Count */}
-            <p style={{
-              fontSize: '12px',
-              color: '#5a7fa8',
-              marginBottom: '12px',
-            }}>
+            <p className="mb-3 text-xs text-navy-500">
               {transactions.length} transaction{transactions.length !== 1 ? 's' : ''} found
             </p>
-
-            {/* Transaction List */}
-            {transactions.map((txn) => (
-              <div
-                key={txn.id}
-                onClick={() => navigate(`/transactions/${txn.id}`)}
-                style={{
-                  cursor: 'pointer',
-                  background: '#ffffff',
-                  border: '1px solid #e8f0f8',
-                  borderRadius: '12px',
-                  padding: '14px',
-                  marginBottom: '10px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}>
-                {/* Left Side */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{
-                    width: '42px',
-                    height: '42px',
-                    background: '#f0f5fb',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '18px',
-                    flexShrink: 0,
-                  }}>
-                    {getTypeIcon(txn.type)}
-                  </div>
-                  <div>
-                    <p style={{
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      color: '#0d2246',
-                      marginBottom: '2px',
-                    }}>
-                      {txn.description}
-                    </p>
-                    <p style={{ fontSize: '11px', color: '#5a7fa8', marginBottom: '4px' }}>
-                      {formatDate(txn.created_at)}
-                    </p>
-                    <span style={{
-                      fontSize: '10px',
-                      padding: '2px 8px',
-                      borderRadius: '20px',
-                      fontWeight: '600',
-                      ...getStatusStyle(txn.status),
-                    }}>
-                      {txn.status}
+            <div className="space-y-2.5">
+              {transactions.map((txn) => {
+                const Icon = typeIcon[txn.type] || Wallet
+                const credit = txn.type === 'wallet_funding'
+                return (
+                  <button
+                    key={txn.id}
+                    type="button"
+                    onClick={() => navigate(`/transactions/${txn.id}`)}
+                    className="flex w-full items-center gap-3 rounded-2xl border border-navy-100 bg-white p-3.5 text-left shadow-sm transition active:scale-[0.99] hover:border-navy-200"
+                  >
+                    <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${credit ? 'bg-emerald-50 text-emerald-600' : 'bg-navy-50 text-navy-700'}`}>
+                      <Icon size={19} />
                     </span>
-                  </div>
-                </div>
-
-                {/* Right Side */}
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <p style={{
-                    fontSize: '15px',
-                    fontWeight: '700',
-                    color: txn.type === 'wallet_funding' ? '#1a7f4b' : '#c0392b',
-                  }}>
-                    {txn.type === 'wallet_funding' ? '+' : '-'}₦{parseFloat(txn.amount).toLocaleString()}
-                  </p>
-                  {txn.phone_number && (
-                    <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '4px' }}>
-                      {txn.phone_number}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ))}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-navy-900">{txn.description}</span>
+                      <span className="mt-0.5 block text-[11px] text-navy-500">{formatDate(txn.created_at)}</span>
+                      <span className="mt-1 inline-block"><StatusBadge status={txn.status} /></span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className={`block text-[15px] font-bold ${credit ? 'text-emerald-600' : 'text-navy-900'}`}>
+                        {credit ? '+' : '-'}{money(txn.amount)}
+                      </span>
+                      {txn.phone_number && <span className="mt-0.5 block text-[11px] text-navy-400">{txn.phone_number}</span>}
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 text-navy-300" />
+                  </button>
+                )
+              })}
+            </div>
           </>
         )}
       </div>
-
-      {/* Bottom padding */}
-      <div style={{ height: '20px' }} />
-
     </div>
   )
 }

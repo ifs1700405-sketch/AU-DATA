@@ -1,67 +1,61 @@
 import { useLocation, useNavigate } from 'react-router-dom'
+import { CheckCircle2, XCircle, Clock, Info } from 'lucide-react'
+import { money } from '../components/ui'
 
 const TransactionResult = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const { success, message, amount, description, type } = location.state || {}
 
+  const waiting = success && /processed|processing|received|shortly/i.test(message || '')
+  const tone = !success
+    ? { ring: 'bg-red-50 text-red-600', amount: 'text-red-600', box: 'bg-red-50 text-red-700', Icon: XCircle, title: 'Transaction failed' }
+    : waiting
+      ? { ring: 'bg-amber-50 text-amber-600', amount: 'text-navy-900', box: 'bg-amber-50 text-amber-800', Icon: Clock, title: 'Order received' }
+      : { ring: 'bg-emerald-50 text-emerald-600', amount: 'text-navy-900', box: 'bg-emerald-50 text-emerald-800', Icon: CheckCircle2, title: 'Transaction successful' }
+  const Icon = tone.Icon
+
   return (
-    <div className="app-container">
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '30px 20px', background: '#ffffff' }}>
+    <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col items-center justify-center bg-white px-6 py-10">
+      <div className={`mb-5 grid h-24 w-24 place-items-center rounded-full ${tone.ring}`}>
+        <Icon size={48} strokeWidth={1.75} />
+      </div>
 
-        {/* Icon */}
-        <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: success ? '#e6f5ee' : '#fdecea', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', marginBottom: '20px' }}>
-          {success ? '✅' : '❌'}
+      <h1 className="mb-2 text-center text-2xl font-extrabold tracking-tight text-navy-900">{tone.title}</h1>
+
+      {amount && <p className={`mb-2 text-4xl font-extrabold ${tone.amount}`}>{money(amount)}</p>}
+
+      {description && <p className="mb-5 text-center text-sm text-navy-500">{description}</p>}
+
+      {message && (
+        <div className={`mb-4 w-full rounded-2xl px-5 py-3.5 text-center text-[13px] font-medium ${tone.box}`}>
+          {message}
         </div>
+      )}
 
-        {/* Title */}
-        <h2 style={{ fontSize: '22px', fontWeight: '700', color: '#0d2246', marginBottom: '8px', textAlign: 'center' }}>
-          {success ? 'Transaction Successful!' : 'Transaction Failed'}
-        </h2>
-
-        {/* Amount */}
-        {amount && (
-          <p style={{ fontSize: '32px', fontWeight: '700', color: success ? '#1a7f4b' : '#c0392b', marginBottom: '8px' }}>
-            ₦{parseFloat(amount).toLocaleString()}
-          </p>
-        )}
-
-        {/* Description */}
-        <p style={{ fontSize: '14px', color: '#5a7fa8', textAlign: 'center', marginBottom: '8px' }}>
-          {description}
-        </p>
-
-        {/* Message */}
-        <div style={{ background: success ? '#e6f5ee' : '#fdecea', borderRadius: '12px', padding: '14px 20px', marginBottom: '30px', textAlign: 'center', width: '100%' }}>
-          <p style={{ fontSize: '13px', color: success ? '#1a7f4b' : '#c0392b', fontWeight: '500' }}>
-            {message}
-          </p>
+      {!success && (
+        <div className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-[12px] text-amber-800">
+          <Info size={15} className="shrink-0" />
+          Your wallet was not debited. Please try again.
         </div>
+      )}
 
-        {/* What happened */}
-        {!success && (
-          <div style={{ background: '#fff5e0', borderRadius: '12px', padding: '14px', marginBottom: '24px', width: '100%' }}>
-            <p style={{ fontSize: '12px', color: '#b07c00', textAlign: 'center' }}>
-              ⚠️ Your wallet was not debited. Please try again.
-            </p>
-          </div>
-        )}
-
-        {/* Button */}
+      <div className="mt-2 w-full space-y-2.5">
         <button
           onClick={() => navigate('/dashboard')}
-          className="btn-primary">
-          Back to Dashboard
+          className="w-full rounded-xl border-0 bg-navy-900 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-navy-900/20 transition hover:bg-navy-800 active:scale-[0.99]"
+        >
+          Back to dashboard
         </button>
 
         {success && (
           <button
             onClick={() => navigate(type === 'airtime' ? '/buy-airtime' : '/buy-data')}
-            style={{ width: '100%', background: 'transparent', color: '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '14px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', marginTop: '10px' }}>
-            Buy Again
+            className="w-full rounded-xl border border-navy-200 bg-white py-3.5 text-[15px] font-semibold text-navy-900 transition hover:bg-navy-50 active:scale-[0.99]"
+          >
+            Buy again
           </button>
         )}
-
       </div>
     </div>
   )

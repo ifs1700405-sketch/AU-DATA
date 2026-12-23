@@ -3,12 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
+import { Smartphone, Wifi, Wallet, History, LogOut, Copy, Eye, EyeOff, ArrowDownLeft, ChevronRight, Landmark, Plus, Receipt } from 'lucide-react'
+import BottomNav from '../components/BottomNav'
+import { StatusBadge, Skeleton, Empty, money } from '../components/ui'
 
 const Dashboard = () => {
   const { user, profile, logout, refreshProfile } = useAuth()
   const navigate = useNavigate()
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
+  const [showBalance, setShowBalance] = useState(true)
 
   useEffect(() => {
     if (!user) {
@@ -94,54 +98,74 @@ const Dashboard = () => {
     navigate('/login')
   }
 
-  const getStatusBadge = (status) => {
-    const styles = {
-      success: { background: '#e6f5ee', color: '#1a7f4b' },
-      pending: { background: '#fff5e0', color: '#b07c00' },
-      failed: { background: '#fdecea', color: '#c0392b' },
-    }
-    return styles[status] || styles.pending
+  const greeting = () => {
+    const h = new Date().getHours()
+    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
   }
 
+  const firstName = profile?.full_name?.split(' ')[0] || 'User'
+
+  const quickActions = [
+    { icon: Smartphone, label: 'Airtime', path: '/buy-airtime' },
+    { icon: Wifi, label: 'Data', path: '/buy-data' },
+    { icon: Wallet, label: 'Fund', path: '/fund-wallet' },
+    { icon: History, label: 'History', path: '/transactions' },
+  ]
+
+  const txnIcon = (type) => (type === 'airtime' ? Smartphone : type === 'data' ? Wifi : ArrowDownLeft)
+
   return (
-    <div className="app-container">
+    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-24">
 
       {/* Header */}
-      <div style={{ background: '#0d2246', padding: '20px 20px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <p style={{ color: '#7aa3cc', fontSize: '12px' }}>Welcome back,</p>
-          <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '700' }}>
-            {profile?.full_name?.split(' ')[0] || 'User'} 👋
-          </h2>
+      <header className="flex items-center justify-between px-5 pb-4 pt-6">
+        <div className="flex items-center gap-3">
+          <div className="grid h-11 w-11 place-items-center rounded-full bg-navy-900 text-base font-bold text-white">
+            {firstName.charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <p className="text-xs text-navy-500">{greeting()}</p>
+            <h2 className="text-base font-bold text-navy-900">{firstName} 👋</h2>
+          </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span style={{ fontSize: '22px', fontWeight: '800', color: '#ffffff', letterSpacing: '3px' }}>SIF</span>
-          <button onClick={handleLogout} style={{ background: 'transparent', border: '1px solid #7aa3cc', color: '#7aa3cc', borderRadius: '6px', padding: '4px 10px', fontSize: '11px', cursor: 'pointer' }}>
-            Logout
-          </button>
-        </div>
-      </div>
+        <button
+          onClick={handleLogout}
+          aria-label="Log out"
+          className="grid h-10 w-10 place-items-center rounded-full border border-navy-100 bg-white text-navy-500 transition hover:bg-navy-50 active:scale-95"
+        >
+          <LogOut size={18} />
+        </button>
+      </header>
 
-      <div style={{ padding: '16px' }}>
+      <main className="px-5">
 
-        {/* Wallet Card */}
-        <div style={{ background: 'linear-gradient(135deg, #0d2246 0%, #1e3a5f 100%)', borderRadius: '20px', padding: '20px', marginBottom: '16px', boxShadow: '0 8px 24px rgba(13,34,70,0.25)' }}>
-          <p style={{ color: '#7aa3cc', fontSize: '11px', marginBottom: '6px' }}>Wallet Balance</p>
-          <h1 style={{ color: '#ffffff', fontSize: '32px', fontWeight: '800', marginBottom: '16px' }}>
-            ₦{parseFloat(profile?.wallet_balance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+        {/* Wallet card */}
+        <section className="rounded-3xl bg-linear-to-br from-navy-900 to-navy-700 p-5 text-white shadow-xl shadow-navy-900/25">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-navy-300">Wallet balance</p>
+            <button
+              onClick={() => setShowBalance(!showBalance)}
+              aria-label={showBalance ? 'Hide balance' : 'Show balance'}
+              className="rounded-full border-0 bg-white/10 p-1.5 text-navy-200 transition hover:bg-white/20"
+            >
+              {showBalance ? <Eye size={15} /> : <EyeOff size={15} />}
+            </button>
+          </div>
+
+          <h1 className="mb-5 mt-1 text-[32px] font-extrabold tracking-tight">
+            {showBalance
+              ? `₦${parseFloat(profile?.wallet_balance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`
+              : '₦ ••••••'}
           </h1>
 
-          {/* Virtual Account Box */}
           {profile?.virtual_account_number ? (
-            <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: '12px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div>
-                <p style={{ color: '#7aa3cc', fontSize: '9px', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '4px' }}>
-                  Your PalmPay Account
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3">
+              <div className="min-w-0">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-navy-300">
+                  Your PalmPay account
                 </p>
-                <p style={{ color: '#ffffff', fontSize: '16px', fontWeight: '700', letterSpacing: '1px', marginBottom: '2px' }}>
-                  {profile.virtual_account_number}
-                </p>
-                <p style={{ color: '#7aa3cc', fontSize: '10px' }}>
+                <p className="text-lg font-bold tracking-wider">{profile.virtual_account_number}</p>
+                <p className="truncate text-[11px] text-navy-300">
                   {profile.virtual_account_name} • {profile.virtual_account_bank}
                 </p>
               </div>
@@ -150,106 +174,105 @@ const Dashboard = () => {
                   navigator.clipboard.writeText(profile.virtual_account_number)
                   toast.success('Account number copied!')
                 }}
-                style={{ background: 'rgba(122,163,204,0.2)', border: '1px solid rgba(122,163,204,0.3)', color: '#7aa3cc', fontSize: '10px', padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', flexShrink: 0 }}>
-                📋 Copy
+                className="flex shrink-0 items-center gap-1.5 rounded-xl border-0 bg-white/15 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/25 active:scale-95"
+              >
+                <Copy size={13} /> Copy
               </button>
             </div>
           ) : (
-            <div
+            <button
               onClick={() => navigate('/fund-wallet')}
-              style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '12px', padding: '12px 14px', marginBottom: '12px', cursor: 'pointer', border: '1px dashed rgba(122,163,204,0.3)' }}>
-              <p style={{ color: '#7aa3cc', fontSize: '12px', textAlign: 'center' }}>
-                🏦 Tap to setup your virtual account
-              </p>
-            </div>
+              className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/30 bg-white/5 px-4 py-3 text-xs text-navy-200"
+            >
+              <Landmark size={15} /> Tap to set up your virtual account
+            </button>
           )}
 
           <button
             onClick={() => navigate('/fund-wallet')}
-            style={{ width: '100%', background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', color: '#ffffff', borderRadius: '10px', padding: '10px', fontSize: '12px', cursor: 'pointer', fontWeight: '600', fontFamily: 'inherit' }}>
-            + Fund Wallet
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-0 bg-white py-3 text-sm font-bold text-navy-900 transition active:scale-[0.98]"
+          >
+            <Plus size={16} strokeWidth={2.6} /> Fund wallet
           </button>
-        </div>
+        </section>
 
-        {/* Quick Actions */}
-        <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246', marginBottom: '10px' }}>Quick Actions</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
-          {[
-            { icon: '📶', label: 'Buy Airtime', path: '/buy-airtime' },
-            { icon: '📡', label: 'Buy Data', path: '/buy-data' },
-            { icon: '💳', label: 'Fund Wallet', path: '/fund-wallet' },
-            { icon: '📋', label: 'History', path: '/transactions' },
-          ].map((action) => (
+        {/* Quick actions */}
+        <h3 className="mb-3 mt-6 text-sm font-bold text-navy-900">Quick actions</h3>
+        <div className="grid grid-cols-4 gap-3">
+          {quickActions.map(({ icon: Icon, label, path }) => (
             <button
-              key={action.label}
-              onClick={() => navigate(action.path)}
-              style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '14px', padding: '16px 12px', textAlign: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
-              <div style={{ fontSize: '24px', marginBottom: '6px' }}>{action.icon}</div>
-              <div style={{ fontSize: '11px', fontWeight: '700', color: '#0d2246' }}>{action.label}</div>
+              key={label}
+              onClick={() => navigate(path)}
+              className="flex flex-col items-center gap-2 border-0 bg-transparent transition active:scale-95"
+            >
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-navy-50 text-navy-900 ring-1 ring-navy-100">
+                <Icon size={24} strokeWidth={1.9} />
+              </span>
+              <span className="text-[11px] font-semibold text-navy-900">{label}</span>
             </button>
           ))}
         </div>
 
-        {/* Recent Transactions */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-          <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246' }}>Recent Transactions</h3>
-          <button onClick={() => navigate('/transactions')} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '12px', cursor: 'pointer' }}>
-            See all →
+        {/* Recent transactions */}
+        <div className="mb-2 mt-7 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-navy-900">Recent transactions</h3>
+          <button
+            onClick={() => navigate('/transactions')}
+            className="flex items-center gap-0.5 border-0 bg-transparent text-xs font-semibold text-navy-500"
+          >
+            See all <ChevronRight size={14} />
           </button>
         </div>
 
         {loading ? (
-          <p style={{ textAlign: 'center', color: '#5a7fa8', fontSize: '13px' }}>Loading...</p>
-        ) : transactions.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '14px' }}>
-            <p style={{ fontSize: '28px', marginBottom: '8px' }}>📭</p>
-            <p style={{ color: '#5a7fa8', fontSize: '13px', fontWeight: '600' }}>No transactions yet</p>
-            <p style={{ color: '#5a7fa8', fontSize: '12px', marginTop: '4px' }}>Buy airtime or data to get started!</p>
+          <div className="space-y-4 py-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-center gap-3">
+                <Skeleton className="h-10 w-10 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3 w-2/3" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+                <Skeleton className="h-4 w-16" />
+              </div>
+            ))}
           </div>
+        ) : transactions.length === 0 ? (
+          <Empty icon={Receipt} title="No transactions yet" text="Buy airtime or data to get started." />
         ) : (
-          transactions.map((txn) => (
-            <div key={txn.id} onClick={() => navigate(`/transactions/${txn.id}`)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #f0f5fb', cursor: 'pointer' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '38px', height: '38px', background: '#f0f5fb', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>
-                  {txn.type === 'airtime' ? '📶' : txn.type === 'data' ? '📡' : '💳'}
-                </div>
-                <div>
-                  <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246' }}>{txn.description}</p>
-                  <p style={{ fontSize: '11px', color: '#5a7fa8' }}>
-                    {new Date(txn.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                </div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <p style={{ fontSize: '13px', fontWeight: '700', color: txn.type === 'wallet_funding' ? '#1a7f4b' : '#c0392b' }}>
-                  {txn.type === 'wallet_funding' ? '+' : '-'}₦{parseFloat(txn.amount).toLocaleString()}
-                </p>
-                <span style={{ fontSize: '10px', padding: '2px 8px', borderRadius: '20px', fontWeight: '600', ...getStatusBadge(txn.status) }}>
-                  {txn.status}
-                </span>
-              </div>
-            </div>
-          ))
+          <div className="divide-y divide-navy-100">
+            {transactions.map((txn) => {
+              const Icon = txnIcon(txn.type)
+              const isFunding = txn.type === 'wallet_funding'
+              return (
+                <button
+                  key={txn.id}
+                  onClick={() => navigate(`/transactions/${txn.id}`)}
+                  className="flex w-full items-center gap-3 border-0 bg-transparent py-3 text-left transition active:bg-navy-50"
+                >
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${isFunding ? 'bg-emerald-50 text-emerald-600' : 'bg-navy-50 text-navy-700'}`}>
+                    <Icon size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-navy-900">{txn.description}</span>
+                    <span className="block text-[11px] text-navy-500">
+                      {new Date(txn.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </span>
+                  <span className="flex flex-col items-end gap-1">
+                    <span className={`text-[13px] font-bold ${isFunding ? 'text-emerald-600' : 'text-navy-900'}`}>
+                      {isFunding ? '+' : '-'}{money(txn.amount)}
+                    </span>
+                    <StatusBadge status={txn.status} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         )}
-      </div>
+      </main>
 
-      {/* Bottom Nav */}
-      <div style={{ position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', maxWidth: '420px', background: '#ffffff', borderTop: '1px solid #e8f0f8', display: 'flex', justifyContent: 'space-around', padding: '10px 0', zIndex: 100 }}>
-        {[
-          { icon: '🏠', label: 'Home', path: '/dashboard' },
-          { icon: '📶', label: 'Airtime', path: '/buy-airtime' },
-          { icon: '📡', label: 'Data', path: '/buy-data' },
-          { icon: '🎧', label: 'Support', path: '/support' },
-          { icon: '👤', label: 'Profile', path: '/profile' },
-        ].map((item) => (
-          <button key={item.label} onClick={() => navigate(item.path)} style={{ background: 'transparent', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', cursor: 'pointer', padding: '4px 8px' }}>
-            <span style={{ fontSize: '18px' }}>{item.icon}</span>
-            <span style={{ fontSize: '9px', color: '#5a7fa8', fontWeight: '600' }}>{item.label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div style={{ height: '70px' }} />
+      <BottomNav />
     </div>
   )
 }

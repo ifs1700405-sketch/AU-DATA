@@ -5,6 +5,8 @@ import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 
 import { toInternational } from '../utils/phone'
+import { Lock, ShieldCheck, Loader2 } from 'lucide-react'
+import { PageHeader, PrimaryButton, money } from '../components/ui'
 
 const formatPhone = (phone) => toInternational(phone)
 
@@ -371,13 +373,19 @@ const PinConfirmation = () => {
 
       console.log('Data result:', result)
 
-      const isSuccess = result.data?.current_status === 'success' ||
-                        result.status === 'success' ||
-                        result.status === true
+      // Read the vendor's real delivery state first. Some vendors reply
+      // status:true even when the order is only queued, so "true" alone
+      // must not be treated as delivered.
+      const deliveryState = String(result.data?.current_status || '').toLowerCase()
 
-      const isProcessing = result.data?.current_status === 'processing' ||
-                           result.data?.current_status === 'queued' ||
-                           result.data?.current_status === 'pending'
+      const isProcessing = ['processing', 'queued', 'pending'].includes(deliveryState)
+      const isFailed = ['failed', 'fail', 'error', 'refunded'].includes(deliveryState)
+
+      const isSuccess = !isProcessing && !isFailed && (
+        deliveryState === 'success' ||
+        result.status === 'success' ||
+        result.status === true
+      )
 
       if (isSuccess) {
         // INSTANT SUCCESS — deduct and record
@@ -451,46 +459,44 @@ const PinConfirmation = () => {
   }
   
 
-  return (
-    <div className="app-container">
-      <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button onClick={() => navigate(-1)} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>←</button>
-        <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>
-          {isSettingPin ? 'Set Your PIN' : 'Enter PIN'}
-        </h2>
-      </div>
+  const filled = pin.join('').length
 
-      <div style={{ padding: '40px 20px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <div style={{ fontSize: '48px', marginBottom: '12px' }}>🔐</div>
-          <h3 style={{ fontSize: '18px', fontWeight: '600', color: '#0d2246' }}>
-            {isSettingPin ? 'Create a 4-digit PIN' : 'Confirm Transaction'}
-          </h3>
-          <p style={{ fontSize: '13px', color: '#5a7fa8', marginTop: '6px' }}>
+  return (
+    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white">
+      <PageHeader title={isSettingPin ? 'Set your PIN' : 'Enter PIN'} onBack={() => navigate(-1)} />
+
+      <div className="px-5 pb-10 pt-10">
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-navy-50 text-navy-900">
+            <Lock size={28} />
+          </div>
+          <h2 className="text-xl font-extrabold tracking-tight text-navy-900">
+            {isSettingPin ? 'Create a 4-digit PIN' : 'Confirm transaction'}
+          </h2>
+          <p className="mt-1.5 text-[13px] text-navy-500">
             {isSettingPin
               ? 'This PIN will be required for all transactions'
-              : `Authorise payment of ₦${parseFloat(transactionData?.amount || 0).toLocaleString()}`}
+              : `Authorise payment of ${money(transactionData?.amount)}`}
           </p>
         </div>
 
         {!isSettingPin && transactionData && (
-          <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '14px', marginBottom: '30px', border: '1px solid #c5d5e8' }}>
-            <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '6px', fontWeight: '600' }}>Transaction Details</p>
-            <p style={{ fontSize: '13px', color: '#0d2246', fontWeight: '500' }}>{transactionData.description}</p>
-            <p style={{ fontSize: '20px', fontWeight: '700', color: '#0d2246', marginTop: '6px' }}>
-              ₦{parseFloat(transactionData.amount).toLocaleString()}
-            </p>
+          <div className="mb-8 rounded-2xl border border-navy-100 bg-navy-50 px-4 py-3.5">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-navy-500">Transaction details</p>
+            <p className="mt-1.5 text-[13px] font-medium text-navy-900">{transactionData.description}</p>
+            <p className="mt-1 text-2xl font-extrabold text-navy-900">{money(transactionData.amount)}</p>
           </div>
         )}
 
         {loading && (
-          <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-            <p style={{ fontSize: '13px', color: '#5a7fa8' }}>⏳ Processing your transaction...</p>
-            <p style={{ fontSize: '11px', color: '#5a7fa8', marginTop: '4px' }}>Please wait, do not close this page</p>
+          <div className="mb-5 flex flex-col items-center text-center">
+            <Loader2 size={22} className="mb-2 animate-spin text-navy-700" />
+            <p className="text-[13px] font-medium text-navy-700">Processing your transaction...</p>
+            <p className="mt-0.5 text-[11px] text-navy-400">Please wait, do not close this page</p>
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginBottom: '40px' }}>
+        <div className="mb-8 flex justify-center gap-3">
           {pin.map((digit, index) => (
             <input
               key={index}
@@ -503,22 +509,24 @@ const PinConfirmation = () => {
               onChange={(e) => handlePinInput(e.target.value, index)}
               onKeyDown={(e) => handleKeyDown(e, index)}
               disabled={isProcessing}
-              style={{ width: '56px', height: '56px', textAlign: 'center', fontSize: '24px', fontWeight: '700', border: '2px solid', borderColor: digit ? '#0d2246' : '#c5d5e8', borderRadius: '12px', background: digit ? '#f0f5fb' : '#ffffff', outline: 'none', color: '#0d2246' }}
+              className={`h-14 w-14 rounded-2xl border-2 text-center text-2xl font-bold text-navy-900 outline-none transition focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10 disabled:opacity-60 ${
+                digit ? 'border-navy-900 bg-navy-50' : 'border-navy-200 bg-white'
+              }`}
             />
           ))}
         </div>
 
-        <button
-          className="btn-primary"
+        <PrimaryButton
+          loading={loading}
+          disabled={filled < 4}
           onClick={isSettingPin ? () => handleSetPinAuto(pin.join('')) : () => handleConfirmPinAuto(pin.join(''))}
-          disabled={loading || pin.join('').length < 4}
         >
-          {loading ? 'Processing...' : isSettingPin ? 'Set PIN' : 'Confirm Payment'}
-        </button>
+          {isSettingPin ? 'Set PIN' : 'Confirm payment'}
+        </PrimaryButton>
 
         {!isSettingPin && (
-          <p style={{ textAlign: 'center', fontSize: '12px', color: '#5a7fa8', marginTop: '16px' }}>
-            🔒 Your transaction is secured with your PIN
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-navy-400">
+            <ShieldCheck size={14} /> Your transaction is secured with your PIN
           </p>
         )}
       </div>

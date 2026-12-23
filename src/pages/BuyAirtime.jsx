@@ -1,52 +1,28 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
+import { Smartphone } from 'lucide-react'
 import { normalizePhone, isValidPhone } from '../utils/phone'
-
-const networks = [
-  { id: 'MTN', label: 'MTN', color: '#f5a623', bg: '#fff9f0' },
-  { id: 'Airtel', label: 'Airtel', color: '#e02020', bg: '#fff5f5' },
-  { id: 'Glo', label: 'Glo', color: '#008000', bg: '#f0fff0' },
-  { id: '9mobile', label: '9mobile', color: '#006633', bg: '#f0fff5' },
-]
+import {
+  PageHeader, SectionLabel, NetworkPicker, SummaryRow, PrimaryButton, WalletStrip, money,
+} from '../components/ui'
 
 const quickAmounts = [50, 100, 200, 500, 1000, 2000]
 
 const BuyAirtime = () => {
   const navigate = useNavigate()
-  const { user, profile, refreshProfile } = useAuth()
-  const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState({
-    network: '',
-    phone: '',
-    amount: '',
-  })
+  const { profile } = useAuth()
+  const [form, setForm] = useState({ network: '', phone: '', amount: '' })
 
-  const handleNetworkSelect = (networkId) => {
-    setForm({ ...form, network: networkId })
-  }
-
-  const handleBuy = async () => {
-    if (!form.network) {
-      toast.error('Please select a network')
-      return
-    }
-    if (!isValidPhone(form.phone)) {
-      toast.error('Enter a valid phone number')
-      return
-    }
-    if (!form.amount || parseFloat(form.amount) < 50) {
-      toast.error('Minimum airtime is ₦50')
-      return
-    }
+  const handleBuy = () => {
+    if (!form.network) { toast.error('Please select a network'); return }
+    if (!isValidPhone(form.phone)) { toast.error('Enter a valid phone number'); return }
+    if (!form.amount || parseFloat(form.amount) < 50) { toast.error('Minimum airtime is ₦50'); return }
     if (parseFloat(profile?.wallet_balance) < parseFloat(form.amount)) {
-      toast.error('Insufficient wallet balance')
-      return
+      toast.error('Insufficient wallet balance'); return
     }
 
-    // Navigate to PIN confirmation
     navigate('/pin-confirmation', {
       state: {
         type: 'airtime',
@@ -54,197 +30,81 @@ const BuyAirtime = () => {
         phone: form.phone,
         amount: parseFloat(form.amount),
         description: `${form.network} ₦${form.amount} Airtime → ${form.phone}`,
-      }
+      },
     })
   }
 
   return (
-    <div className="app-container">
+    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-8">
+      <PageHeader title="Buy Airtime" onBack={() => navigate('/dashboard')} />
 
-      {/* Header */}
-      <div style={{
-        background: '#0d2246',
-        padding: '16px 20px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-      }}>
-        <button
-          onClick={() => navigate('/dashboard')}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: '#7aa3cc',
-            fontSize: '20px',
-            cursor: 'pointer',
-          }}>
-          ←
-        </button>
-        <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>
-          Buy Airtime
-        </h2>
-      </div>
+      <div className="px-4 pt-5">
+        <WalletStrip balance={profile?.wallet_balance} />
 
-      <div style={{ padding: '20px 16px' }}>
-
-        {/* Wallet Balance */}
-        <div style={{
-          background: '#f0f5fb',
-          borderRadius: '12px',
-          padding: '12px 16px',
-          marginBottom: '20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}>
-          <p style={{ fontSize: '13px', color: '#5a7fa8' }}>Wallet Balance</p>
-          <p style={{ fontSize: '15px', fontWeight: '700', color: '#0d2246' }}>
-            ₦{parseFloat(profile?.wallet_balance || 0).toLocaleString('en-NG', {
-              minimumFractionDigits: 2
-            })}
-          </p>
+        <SectionLabel>Select network</SectionLabel>
+        <div className="mb-5">
+          <NetworkPicker value={form.network} onChange={(id) => setForm({ ...form, network: id })} />
         </div>
 
-        {/* Select Network */}
-        <div style={{ marginBottom: '20px' }}>
-          <p style={{
-            fontSize: '13px',
-            color: '#5a7fa8',
-            fontWeight: '600',
-            marginBottom: '10px',
-          }}>
-            Select Network
-          </p>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1fr 1fr',
-            gap: '8px',
-          }}>
-            {networks.map((net) => (
-              <button
-                key={net.id}
-                onClick={() => handleNetworkSelect(net.id)}
-                style={{
-                  background: form.network === net.id ? net.color : net.bg,
-                  color: form.network === net.id ? '#ffffff' : net.color,
-                  border: `2px solid ${net.color}`,
-                  borderRadius: '10px',
-                  padding: '10px 4px',
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                }}>
-                {net.label}
-              </button>
-            ))}
+        <div className="mb-5">
+          <label htmlFor="phone" className="mb-1.5 block text-[13px] font-medium text-navy-600">Phone number</label>
+          <div className="relative">
+            <Smartphone size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-400" />
+            <input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="08012345678"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: normalizePhone(e.target.value) })}
+              className="w-full rounded-xl border border-navy-200 bg-white py-3 pl-10 pr-4 text-sm text-navy-900 outline-none transition placeholder:text-navy-300 focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10"
+            />
           </div>
         </div>
 
-        {/* Phone Number */}
-        <div className="input-group">
-          <label>Phone Number</label>
+        <div className="mb-3">
+          <label htmlFor="amount" className="mb-1.5 block text-[13px] font-medium text-navy-600">Amount (₦)</label>
           <input
-            type="tel"
-            placeholder="08012345678"
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: normalizePhone(e.target.value) })}
-          />
-        </div>
-
-        {/* Amount */}
-        <div className="input-group">
-          <label>Amount (₦)</label>
-          <input
+            id="amount"
             type="number"
-            placeholder="Enter amount"
+            inputMode="numeric"
+            placeholder="0"
             value={form.amount}
             onChange={(e) => setForm({ ...form, amount: e.target.value })}
-            style={{ fontSize: '18px', fontWeight: '600', textAlign: 'center' }}
+            className="w-full rounded-xl border border-navy-200 bg-white py-3.5 text-center text-2xl font-bold text-navy-900 outline-none transition placeholder:text-navy-200 focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10"
           />
         </div>
 
-        {/* Quick Amounts */}
-        <p style={{
-          fontSize: '12px',
-          color: '#5a7fa8',
-          marginBottom: '10px',
-          fontWeight: '500',
-        }}>
-          Quick Select
-        </p>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr 1fr',
-          gap: '8px',
-          marginBottom: '24px',
-        }}>
-          {quickAmounts.map((amt) => (
-            <button
-              key={amt}
-              onClick={() => setForm({ ...form, amount: amt.toString() })}
-              style={{
-                background: form.amount === amt.toString() ? '#0d2246' : '#f0f5fb',
-                color: form.amount === amt.toString() ? '#ffffff' : '#0d2246',
-                border: '1px solid #c5d5e8',
-                borderRadius: '8px',
-                padding: '10px 6px',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}>
-              ₦{amt.toLocaleString()}
-            </button>
-          ))}
+        <div className="mb-6 grid grid-cols-3 gap-2">
+          {quickAmounts.map((amt) => {
+            const active = form.amount === amt.toString()
+            return (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => setForm({ ...form, amount: amt.toString() })}
+                className={`rounded-xl border py-2.5 text-[13px] font-semibold transition active:scale-95 ${
+                  active ? 'border-navy-900 bg-navy-900 text-white' : 'border-navy-100 bg-navy-50 text-navy-900 hover:border-navy-200'
+                }`}
+              >
+                ₦{amt.toLocaleString()}
+              </button>
+            )
+          })}
         </div>
 
-        {/* Summary */}
         {form.network && form.phone && form.amount && (
-          <div style={{
-            background: '#f0f5fb',
-            borderRadius: '12px',
-            padding: '14px',
-            marginBottom: '20px',
-            border: '1px solid #c5d5e8',
-          }}>
-            <p style={{
-              fontSize: '12px',
-              fontWeight: '600',
-              color: '#5a7fa8',
-              marginBottom: '8px',
-            }}>
-              Order Summary
-            </p>
-            {[
-              { label: 'Network', value: form.network },
-              { label: 'Phone', value: form.phone },
-              { label: 'Amount', value: `₦${parseFloat(form.amount).toLocaleString()}` },
-              { label: 'You Pay', value: `₦${parseFloat(form.amount).toLocaleString()}` },
-            ].map((item) => (
-              <div key={item.label} style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                marginBottom: '4px',
-              }}>
-                <span style={{ fontSize: '12px', color: '#5a7fa8' }}>{item.label}</span>
-                <span style={{ fontSize: '12px', fontWeight: '600', color: '#0d2246' }}>
-                  {item.value}
-                </span>
-              </div>
-            ))}
+          <div className="mb-5 rounded-2xl border border-navy-100 bg-navy-50 px-4 py-3">
+            <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-navy-500">Order summary</p>
+            <SummaryRow label="Network" value={form.network} />
+            <SummaryRow label="Phone" value={form.phone} />
+            <div className="mt-1 border-t border-navy-100 pt-1">
+              <SummaryRow label="You pay" value={money(form.amount)} />
+            </div>
           </div>
         )}
 
-        {/* Buy Button */}
-        <button
-          className="btn-primary"
-          onClick={handleBuy}
-          disabled={loading}
-        >
-          {loading ? 'Processing...' : 'Continue to PIN'}
-        </button>
-
+        <PrimaryButton onClick={handleBuy}>Continue to PIN</PrimaryButton>
       </div>
     </div>
   )

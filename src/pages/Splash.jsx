@@ -8,82 +8,30 @@ const Splash = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (user) {
-        navigate('/dashboard')
-      } else {
-        navigate('/login')
-      }
+      navigate(user ? '/dashboard' : '/login')
     }, 3000)
-
     return () => clearTimeout(timer)
   }, [user, navigate])
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: '#0d2246',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-    }}>
-      {/* Logo */}
-      <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-        <h1 style={{
-          fontSize: '64px',
-          fontWeight: '700',
-          color: '#ffffff',
-          letterSpacing: '6px',
-        }}>
-          SIF
-        </h1>
-        <p style={{
-          fontSize: '14px',
-          color: '#7aa3cc',
-          letterSpacing: '2px',
-          marginTop: '8px',
-        }}>
-          Smart. Instant. Flexible.
-        </p>
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-linear-to-b from-navy-900 to-navy-950 text-white">
+      <div className="mb-6 grid h-24 w-24 place-items-center rounded-3xl bg-white text-3xl font-extrabold tracking-widest text-navy-900 shadow-2xl shadow-black/30">
+        SIF
       </div>
+      <h1 className="text-2xl font-extrabold tracking-tight">Smart Instant Flexible</h1>
+      <p className="mt-2 text-sm tracking-widest text-navy-300">Airtime &amp; data, instantly</p>
 
-      {/* Loading dots */}
-      <div style={{
-        display: 'flex',
-        gap: '8px',
-        marginTop: '60px',
-      }}>
+      <div className="mt-14 flex gap-2">
         {[0, 1, 2].map((i) => (
-          <div
+          <span
             key={i}
-            style={{
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              background: '#7aa3cc',
-              animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite`,
-            }}
+            className="h-2 w-2 animate-pulse rounded-full bg-navy-300"
+            style={{ animationDelay: `${i * 0.2}s` }}
           />
         ))}
       </div>
 
-      {/* Bottom tag */}
-      <p style={{
-        position: 'absolute',
-        bottom: '40px',
-        fontSize: '12px',
-        color: '#4a6a8a',
-        letterSpacing: '1px',
-      }}>
-        Powered by SIF
-      </p>
-
-      <style>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 0.3; transform: scale(0.8); }
-          50% { opacity: 1; transform: scale(1.2); }
-        }
-      `}</style>
+      <p className="absolute bottom-10 text-xs tracking-wider text-navy-400">Powered by SIF</p>
     </div>
   )
 }

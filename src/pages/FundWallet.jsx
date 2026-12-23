@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
+import { Landmark, Smartphone, Copy, Clock, TriangleAlert, ShieldCheck, Lock, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react'
+import { PageHeader, PrimaryButton, money } from '../components/ui'
 
 const BANK_DETAILS = {
   bankName: 'PALMPAY',
@@ -216,159 +218,184 @@ const FundWallet = () => {
     setTransferred(true)
   }
 
+  const copyNumber = (num) => {
+    navigator.clipboard.writeText(num)
+    toast.success('Account number copied!')
+  }
+
+  const AccountCard = ({ title, rows, number }) => (
+    <div className="mb-5 rounded-2xl border border-navy-100 bg-navy-50 p-4">
+      <p className="mb-3 flex items-center gap-2 text-[13px] font-bold text-navy-900">
+        <Landmark size={16} /> {title}
+      </p>
+      <div className="mb-3 rounded-xl bg-white px-3.5">
+        {rows.map((item, i) => (
+          <div
+            key={item.label}
+            className={`flex items-center justify-between py-2.5 ${i < rows.length - 1 ? 'border-b border-navy-50' : ''}`}
+          >
+            <span className="text-xs text-navy-500">{item.label}</span>
+            <span className="text-[13px] font-bold text-navy-900">{item.value}</span>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => copyNumber(number)}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border-0 bg-navy-900 py-2.5 text-[13px] font-semibold text-white transition hover:bg-navy-800"
+      >
+        <Copy size={15} /> Copy account number
+      </button>
+    </div>
+  )
+
+  const Header = <PageHeader title="Fund wallet" onBack={() => navigate('/dashboard')} />
+
   if (transferred) {
     return (
-      <div className="app-container">
-        <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button onClick={() => navigate('/dashboard')} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>←</button>
-          <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>Fund Wallet</h2>
-        </div>
-        <div style={{ padding: '30px 20px', textAlign: 'center' }}>
-          <div style={{ fontSize: '60px', marginBottom: '16px' }}>⏳</div>
-          <h3 style={{ fontSize: '20px', fontWeight: '700', color: '#0d2246', marginBottom: '8px' }}>Transfer Submitted!</h3>
-          <p style={{ fontSize: '14px', color: '#5a7fa8', marginBottom: '20px' }}>
-            Your wallet will be credited within 5-15 minutes after we confirm your transfer of ₦{parseFloat(amount).toLocaleString()}
-          </p>
-          <div style={{ background: '#fff5e0', border: '1px solid #f5d78e', borderRadius: '12px', padding: '14px', marginBottom: '24px' }}>
-            <p style={{ fontSize: '13px', color: '#b07c00' }}>
-              ⚠️ Make sure you transferred exactly <strong>₦{parseFloat(amount).toLocaleString()}</strong> to avoid delays
-            </p>
+      <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white">
+        {Header}
+        <div className="px-5 pt-10 text-center">
+          <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-amber-50 text-amber-600">
+            <Clock size={40} strokeWidth={1.75} />
           </div>
-          <button className="btn-primary" onClick={() => navigate('/dashboard')}>Back to Dashboard</button>
+          <h2 className="mb-2 text-xl font-extrabold text-navy-900">Transfer submitted!</h2>
+          <p className="mb-5 text-sm text-navy-500">
+            Your wallet will be credited within 5-15 minutes after we confirm your transfer of {money(amount)}
+          </p>
+          <div className="mb-6 flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-left text-[13px] text-amber-800">
+            <TriangleAlert size={16} className="mt-0.5 shrink-0" />
+            <span>Make sure you transferred exactly <strong>{money(amount)}</strong> to avoid delays</span>
+          </div>
+          <PrimaryButton onClick={() => navigate('/dashboard')}>Back to dashboard</PrimaryButton>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="app-container">
-      <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button onClick={() => navigate('/dashboard')} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>←</button>
-        <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>Fund Wallet</h2>
-      </div>
+    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-8">
+      {Header}
 
-      <div style={{ padding: '20px 16px' }}>
-
-        <div style={{ background: 'linear-gradient(135deg, #0d2246 0%, #1e3a5f 100%)', borderRadius: '16px', padding: '20px', marginBottom: '24px', textAlign: 'center' }}>
-          <p style={{ color: '#7aa3cc', fontSize: '12px', marginBottom: '6px' }}>Current Balance</p>
-          <h1 style={{ color: '#ffffff', fontSize: '28px', fontWeight: '700' }}>
+      <div className="px-4 pt-5">
+        <div className="mb-5 rounded-3xl bg-linear-to-br from-navy-900 to-navy-700 px-5 py-5 text-center text-white shadow-lg shadow-navy-900/20">
+          <p className="mb-1 text-xs text-navy-200">Current balance</p>
+          <p className="text-3xl font-extrabold">
             ₦{parseFloat(profile?.wallet_balance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
-          </h1>
+          </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px' }}>
-          <button onClick={() => setMethod('virtual')} style={{ background: method === 'virtual' ? '#0d2246' : '#f0f5fb', color: method === 'virtual' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
-            🏦 Virtual Account
-          </button>
-          <button onClick={() => setMethod('manual')} style={{ background: method === 'manual' ? '#0d2246' : '#f0f5fb', color: method === 'manual' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '12px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
-            📱 Manual Transfer
-          </button>
+        <div className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-navy-50 p-1">
+          {[
+            { id: 'virtual', label: 'Virtual account', icon: Landmark },
+            { id: 'manual', label: 'Manual transfer', icon: Smartphone },
+          ].map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setMethod(id)}
+              className={`flex items-center justify-center gap-2 rounded-xl border-0 py-2.5 text-xs font-semibold transition ${
+                method === id ? 'bg-navy-900 text-white shadow' : 'bg-transparent text-navy-600'
+              }`}
+            >
+              <Icon size={15} /> {label}
+            </button>
+          ))}
         </div>
 
         {method === 'virtual' && (
           <>
             {loadingAccount ? (
-              <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '12px', marginBottom: '20px' }}>
-                <p style={{ fontSize: '13px', color: '#5a7fa8' }}>⏳ Loading your account...</p>
+              <div className="mb-5 flex items-center justify-center gap-2 rounded-2xl bg-navy-50 py-8 text-[13px] text-navy-500">
+                <Loader2 size={17} className="animate-spin" /> Loading your account...
               </div>
             ) : showKYC ? (
-              <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
-                <p style={{ fontSize: '14px', fontWeight: '700', color: '#0d2246', marginBottom: '4px' }}>
-                  🔐 Identity Verification Required
+              <div className="mb-5 rounded-2xl border border-navy-100 bg-navy-50 p-4">
+                <p className="mb-1 flex items-center gap-2 text-sm font-bold text-navy-900">
+                  <ShieldCheck size={17} /> Identity verification required
                 </p>
-                <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>
+                <p className="mb-4 text-xs text-navy-500">
                   PalmPay now requires BVN or NIN verification to create your dedicated account
                 </p>
 
-                <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246', marginBottom: '8px' }}>
-                  Select ID Type
-                </p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '16px' }}>
-                  <button
-                    onClick={() => setKycForm({ ...kycForm, idType: 'bvn' })}
-                    style={{ background: kycForm.idType === 'bvn' ? '#0d2246' : '#ffffff', color: kycForm.idType === 'bvn' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
-                    BVN
-                  </button>
-                  <button
-                    onClick={() => setKycForm({ ...kycForm, idType: 'nin' })}
-                    style={{ background: kycForm.idType === 'nin' ? '#0d2246' : '#ffffff', color: kycForm.idType === 'nin' ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
-                    NIN
-                  </button>
-                </div>
-
-                <div className="input-group">
-                  <label>Enter your {kycForm.idType.toUpperCase()} (11 digits)</label>
-                  <input
-                    type="number"
-                    placeholder={`Enter your ${kycForm.idType.toUpperCase()}`}
-                    value={kycForm.idNumber}
-                    onChange={(e) => setKycForm({ ...kycForm, idNumber: e.target.value })}
-                    maxLength={11}
-                  />
-                </div>
-
-                <div style={{ background: '#fff5e0', borderRadius: '8px', padding: '10px', marginBottom: '16px' }}>
-                  <p style={{ fontSize: '11px', color: '#b07c00' }}>
-                    🔒 Your {kycForm.idType.toUpperCase()} is encrypted and securely stored. It is only used for account verification.
-                  </p>
-                </div>
-
-                <button
-                  className="btn-primary"
-                  onClick={handleCreateVirtualAccount}
-                  disabled={loading || kycForm.idNumber.length !== 11}
-                >
-                  {loading ? 'Creating Account...' : 'Create My Virtual Account'}
-                </button>
-              </div>
-            ) : accountPending ? (
-              <div style={{ textAlign: 'center', padding: '30px', background: '#fff5e0', borderRadius: '12px', marginBottom: '20px', border: '1px solid #f5d78e' }}>
-                <p style={{ fontSize: '24px', marginBottom: '8px' }}>⏳</p>
-                <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Being Created</p>
-                <p style={{ fontSize: '12px', color: '#b07c00', marginBottom: '16px' }}>
-                  Your dedicated account is being set up. This usually takes 1-5 minutes.
-                </p>
-                <button onClick={checkAccountReady} className="btn-primary">
-                  🔄 Check Again
-                </button>
-              </div>
-            ) : virtualAccount ? (
-              <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
-                <p style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246', marginBottom: '12px' }}>
-                  🏦 Your Personal Account
-                </p>
-                <div style={{ background: '#ffffff', borderRadius: '10px', padding: '14px', marginBottom: '12px' }}>
-                  {[
-                    { label: 'Bank Name', value: virtualAccount.bank_name },
-                    { label: 'Account Name', value: virtualAccount.account_name },
-                    { label: 'Account Number', value: virtualAccount.account_number },
-                  ].map((item) => (
-                    <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #f0f5fb' }}>
-                      <span style={{ fontSize: '12px', color: '#5a7fa8' }}>{item.label}</span>
-                      <span style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246' }}>{item.value}</span>
-                    </div>
+                <p className="mb-2 text-[13px] font-semibold text-navy-900">Select ID type</p>
+                <div className="mb-4 grid grid-cols-2 gap-2">
+                  {['bvn', 'nin'].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setKycForm({ ...kycForm, idType: t })}
+                      className={`rounded-xl border py-2.5 text-[13px] font-semibold uppercase transition ${
+                        kycForm.idType === t ? 'border-navy-900 bg-navy-900 text-white' : 'border-navy-200 bg-white text-navy-900'
+                      }`}
+                    >
+                      {t}
+                    </button>
                   ))}
                 </div>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(virtualAccount.account_number)
-                    toast.success('Account number copied!')
-                  }}
-                  style={{ width: '100%', background: '#0d2246', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', marginBottom: '10px' }}>
-                  📋 Copy Account Number
-                </button>
-                <div style={{ background: '#e6f5ee', borderRadius: '8px', padding: '10px' }}>
-                  <p style={{ fontSize: '11px', color: '#1a7f4b', textAlign: 'center' }}>
-                    ✅ Transfer any amount to this account and your wallet will be credited <strong>automatically!</strong>
-                  </p>
+
+                <label htmlFor="idnum" className="mb-1.5 block text-[13px] font-medium text-navy-600">
+                  Enter your {kycForm.idType.toUpperCase()} (11 digits)
+                </label>
+                <input
+                  id="idnum"
+                  type="number"
+                  inputMode="numeric"
+                  placeholder={`Enter your ${kycForm.idType.toUpperCase()}`}
+                  value={kycForm.idNumber}
+                  onChange={(e) => setKycForm({ ...kycForm, idNumber: e.target.value })}
+                  className="mb-4 w-full rounded-xl border border-navy-200 bg-white px-4 py-3 text-sm text-navy-900 outline-none transition placeholder:text-navy-300 focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10"
+                />
+
+                <div className="mb-4 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[11px] text-amber-800">
+                  <Lock size={13} className="mt-0.5 shrink-0" />
+                  <span>Your {kycForm.idType.toUpperCase()} is encrypted and securely stored. It is only used for account verification.</span>
                 </div>
+
+                <PrimaryButton
+                  onClick={handleCreateVirtualAccount}
+                  loading={loading}
+                  loadingText="Creating account..."
+                  disabled={kycForm.idNumber.length !== 11}
+                >
+                  Create my virtual account
+                </PrimaryButton>
               </div>
+            ) : accountPending ? (
+              <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-7 text-center">
+                <Clock size={28} className="mx-auto mb-2 text-amber-600" />
+                <p className="mb-1 text-sm font-bold text-navy-900">Account being created</p>
+                <p className="mb-4 text-xs text-amber-800">
+                  Your dedicated account is being set up. This usually takes 1-5 minutes.
+                </p>
+                <PrimaryButton onClick={checkAccountReady}>
+                  <span className="flex items-center gap-2"><RefreshCw size={16} /> Check again</span>
+                </PrimaryButton>
+              </div>
+            ) : virtualAccount ? (
+              <>
+                <AccountCard
+                  title="Your personal account"
+                  number={virtualAccount.account_number}
+                  rows={[
+                    { label: 'Bank name', value: virtualAccount.bank_name },
+                    { label: 'Account name', value: virtualAccount.account_name },
+                    { label: 'Account number', value: virtualAccount.account_number },
+                  ]}
+                />
+                <div className="mb-5 flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+                  <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
+                  <span>Transfer any amount to this account and your wallet will be credited <strong>automatically!</strong></span>
+                </div>
+              </>
             ) : (
-              <div style={{ textAlign: 'center', padding: '30px', background: '#f0f5fb', borderRadius: '12px', marginBottom: '20px' }}>
-                <p style={{ fontSize: '24px', marginBottom: '8px' }}>⚠️</p>
-                <p style={{ fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '4px' }}>Account Not Ready</p>
-                <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '16px' }}>Could not create your virtual account. Please try again.</p>
-                <button onClick={() => setShowKYC(true)} className="btn-primary">🔄 Try Again</button>
+              <div className="mb-5 rounded-2xl bg-navy-50 px-5 py-7 text-center">
+                <TriangleAlert size={26} className="mx-auto mb-2 text-amber-600" />
+                <p className="mb-1 text-sm font-bold text-navy-900">Account not ready</p>
+                <p className="mb-4 text-xs text-navy-500">Could not create your virtual account. Please try again.</p>
+                <PrimaryButton onClick={() => setShowKYC(true)}>
+                  <span className="flex items-center gap-2"><RefreshCw size={16} /> Try again</span>
+                </PrimaryButton>
               </div>
             )}
           </>
@@ -376,68 +403,60 @@ const FundWallet = () => {
 
         {method === 'manual' && (
           <>
-            <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }}>
-              <p style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246', marginBottom: '12px' }}>
-                🏦 Transfer to this account:
-              </p>
-              <div style={{ background: '#ffffff', borderRadius: '10px', padding: '14px', marginBottom: '12px' }}>
-                {[
-                  { label: 'Bank Name', value: BANK_DETAILS.bankName },
-                  { label: 'Account Name', value: BANK_DETAILS.accountName },
-                  { label: 'Account Number', value: BANK_DETAILS.accountNumber },
-                ].map((item) => (
-                  <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #f0f5fb' }}>
-                    <span style={{ fontSize: '12px', color: '#5a7fa8' }}>{item.label}</span>
-                    <span style={{ fontSize: '13px', fontWeight: '700', color: '#0d2246' }}>{item.value}</span>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(BANK_DETAILS.accountNumber)
-                  toast.success('Account number copied!')
-                }}
-                style={{ width: '100%', background: '#0d2246', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
-                📋 Copy Account Number
-              </button>
+            <AccountCard
+              title="Transfer to this account"
+              number={BANK_DETAILS.accountNumber}
+              rows={[
+                { label: 'Bank name', value: BANK_DETAILS.bankName },
+                { label: 'Account name', value: BANK_DETAILS.accountName },
+                { label: 'Account number', value: BANK_DETAILS.accountNumber },
+              ]}
+            />
+
+            <label htmlFor="amt" className="mb-1.5 block text-[13px] font-medium text-navy-600">
+              Amount you transferred (₦)
+            </label>
+            <input
+              id="amt"
+              type="number"
+              inputMode="numeric"
+              placeholder="Minimum 1,000"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="mb-3 w-full rounded-xl border border-navy-200 bg-white py-3.5 text-center text-2xl font-bold text-navy-900 outline-none transition placeholder:text-base placeholder:font-normal placeholder:text-navy-300 focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10"
+            />
+
+            <div className="mb-5 grid grid-cols-3 gap-2">
+              {quickAmounts.map((amt) => {
+                const active = amount === amt.toString()
+                return (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setAmount(amt.toString())}
+                    className={`rounded-xl border py-2.5 text-[13px] font-semibold transition active:scale-95 ${
+                      active ? 'border-navy-900 bg-navy-900 text-white' : 'border-navy-100 bg-navy-50 text-navy-900'
+                    }`}
+                  >
+                    ₦{amt.toLocaleString()}
+                  </button>
+                )
+              })}
             </div>
 
-            <div className="input-group">
-              <label>Enter Amount You Transferred (₦)</label>
-              <input
-                type="number"
-                placeholder="Minimum 1,000"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                style={{ fontSize: '20px', textAlign: 'center', fontWeight: '600' }}
-              />
+            <div className="mb-5 flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-800">
+              <TriangleAlert size={15} className="mt-0.5 shrink-0" />
+              <span>Minimum manual transfer is ₦1,000. After transferring, tap the button below. Your wallet will be credited within 5-10 minutes.</span>
             </div>
 
-            <p style={{ fontSize: '12px', color: '#5a7fa8', marginBottom: '10px', fontWeight: '500' }}>Quick Select</p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '20px' }}>
-              {quickAmounts.map((amt) => (
-                <button
-                  key={amt}
-                  onClick={() => setAmount(amt.toString())}
-                  style={{ background: amount === amt.toString() ? '#0d2246' : '#f0f5fb', color: amount === amt.toString() ? '#ffffff' : '#0d2246', border: '1px solid #c5d5e8', borderRadius: '8px', padding: '10px 6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
-                  ₦{amt.toLocaleString()}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ background: '#fff5e0', border: '1px solid #f5d78e', borderRadius: '10px', padding: '12px', margin: '20px 0' }}>
-              <p style={{ fontSize: '12px', color: '#b07c00' }}>
-                ⚠️ Minimum manual transfer is ₦1,000. After transferring, click below. Your wallet will be credited within 5-10 minutes.
-              </p>
-            </div>
-
-            <button
-              className="btn-primary"
+            <PrimaryButton
               onClick={handleManualTransfer}
-              disabled={loading || !amount}
+              loading={loading}
+              loadingText="Submitting..."
+              disabled={!amount}
             >
-              {loading ? 'Submitting...' : `I Have Transferred ₦${amount ? parseFloat(amount).toLocaleString() : '0'}`}
-            </button>
+              I have transferred {money(amount || 0)}
+            </PrimaryButton>
           </>
         )}
       </div>

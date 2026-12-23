@@ -1,20 +1,18 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { CheckCircle2, Clock, XCircle, Copy, LifeBuoy } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
+import { PageHeader, Skeleton, money } from '../components/ui'
 
 const statusStyles = {
-  success: { background: '#e6f5ee', color: '#1a7f4b', label: 'Successful', icon: '✅' },
-  pending: { background: '#fff5e0', color: '#b07c00', label: 'Pending', icon: '⏳' },
-  failed: { background: '#fdecea', color: '#c0392b', label: 'Failed', icon: '❌' },
+  success: { ring: 'bg-emerald-50 text-emerald-600', pill: 'bg-emerald-50 text-emerald-700', label: 'Successful', Icon: CheckCircle2 },
+  pending: { ring: 'bg-amber-50 text-amber-600', pill: 'bg-amber-50 text-amber-700', label: 'Pending', Icon: Clock },
+  failed: { ring: 'bg-red-50 text-red-600', pill: 'bg-red-50 text-red-700', label: 'Failed', Icon: XCircle },
 }
 
-const typeLabels = {
-  airtime: 'Airtime',
-  data: 'Data',
-  wallet_funding: 'Wallet Funding',
-}
+const typeLabels = { airtime: 'Airtime', data: 'Data', wallet_funding: 'Wallet Funding' }
 
 const TransactionDetails = () => {
   const navigate = useNavigate()
@@ -48,14 +46,15 @@ const TransactionDetails = () => {
 
   const st = statusStyles[txn?.status] || statusStyles.pending
   const isFunding = txn?.type === 'wallet_funding'
+  const Icon = st.Icon
 
   const rows = txn ? [
     { label: 'Type', value: typeLabels[txn.type] || txn.type },
     txn.network && { label: 'Network', value: txn.network },
-    txn.phone_number && { label: 'Phone Number', value: txn.phone_number },
+    txn.phone_number && { label: 'Phone number', value: txn.phone_number },
     { label: 'Description', value: txn.description },
     {
-      label: 'Date & Time',
+      label: 'Date & time',
       value: new Date(txn.created_at).toLocaleString('en-NG', {
         day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
       }),
@@ -64,52 +63,62 @@ const TransactionDetails = () => {
   ].filter(Boolean) : []
 
   return (
-    <div className="app-container">
-      <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button onClick={() => navigate(-1)} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>←</button>
-        <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>Transaction Details</h2>
-      </div>
+    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-8">
+      <PageHeader title="Transaction details" onBack={() => navigate(-1)} />
 
-      <div style={{ padding: '20px 16px' }}>
+      <div className="px-4 pt-6">
         {loading ? (
-          <p style={{ textAlign: 'center', color: '#5a7fa8', fontSize: '13px', padding: '40px 0' }}>Loading...</p>
+          <div className="space-y-4">
+            <Skeleton className="mx-auto h-20 w-20 rounded-full" />
+            <Skeleton className="mx-auto h-8 w-40" />
+            <Skeleton className="h-56 w-full" />
+          </div>
         ) : !txn ? (
-          <div style={{ textAlign: 'center', padding: '40px 0' }}>
-            <p style={{ color: '#5a7fa8', fontSize: '14px', marginBottom: '16px' }}>Transaction not found</p>
-            <button className="btn-primary" onClick={() => navigate('/transactions')}>Back to History</button>
+          <div className="py-12 text-center">
+            <p className="mb-4 text-sm text-navy-500">Transaction not found</p>
+            <button
+              onClick={() => navigate('/transactions')}
+              className="rounded-xl border-0 bg-navy-900 px-6 py-3 text-sm font-semibold text-white"
+            >
+              Back to history
+            </button>
           </div>
         ) : (
           <>
-            {/* Amount + status */}
-            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-              <div style={{ fontSize: '40px', marginBottom: '8px' }}>{st.icon}</div>
-              <p style={{ fontSize: '28px', fontWeight: '700', color: '#0d2246' }}>
-                {isFunding ? '+' : '-'}₦{parseFloat(txn.amount).toLocaleString()}
-              </p>
-              <span style={{ display: 'inline-block', marginTop: '8px', fontSize: '12px', padding: '4px 14px', borderRadius: '20px', fontWeight: '600', background: st.background, color: st.color }}>
-                {st.label}
-              </span>
+            <div className="mb-6 flex flex-col items-center text-center">
+              <div className={`mb-3 grid h-20 w-20 place-items-center rounded-full ${st.ring}`}>
+                <Icon size={40} strokeWidth={1.75} />
+              </div>
+              <p className="text-3xl font-extrabold text-navy-900">{isFunding ? '+' : '-'}{money(txn.amount)}</p>
+              <span className={`mt-2 inline-block rounded-full px-3.5 py-1 text-xs font-semibold ${st.pill}`}>{st.label}</span>
               {txn.status === 'pending' && (
-                <p style={{ fontSize: '12px', color: '#5a7fa8', marginTop: '10px' }}>
+                <p className="mt-3 text-xs text-navy-500">
                   This order is still being processed. If it takes more than 10 minutes, contact support.
                 </p>
               )}
               {txn.status === 'failed' && (
-                <p style={{ fontSize: '12px', color: '#5a7fa8', marginTop: '10px' }}>
-                  This transaction did not go through.
-                </p>
+                <p className="mt-3 text-xs text-navy-500">This transaction did not go through.</p>
               )}
             </div>
 
-            {/* Details */}
-            <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '6px 16px', border: '1px solid #c5d5e8', marginBottom: '20px' }}>
+            <div className="mb-5 rounded-2xl border border-navy-100 bg-navy-50 px-4">
               {rows.map((row, i) => (
-                <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', padding: '12px 0', borderBottom: i < rows.length - 1 ? '1px solid #dfe9f5' : 'none' }}>
-                  <span style={{ fontSize: '12px', color: '#5a7fa8', flexShrink: 0 }}>{row.label}</span>
-                  <span style={{ fontSize: '12px', fontWeight: '600', color: '#0d2246', textAlign: 'right', wordBreak: 'break-all' }}>
+                <div
+                  key={row.label}
+                  className={`flex items-start justify-between gap-4 py-3 ${i < rows.length - 1 ? 'border-b border-navy-100' : ''}`}
+                >
+                  <span className="shrink-0 text-xs text-navy-500">{row.label}</span>
+                  <span className="flex items-start gap-2 break-all text-right text-xs font-semibold text-navy-900">
                     {row.value}
                     {row.copyable && row.value && (
-                      <button onClick={() => copy(row.value)} style={{ marginLeft: '8px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px' }}>📋</button>
+                      <button
+                        type="button"
+                        onClick={() => copy(row.value)}
+                        aria-label="Copy reference"
+                        className="shrink-0 border-0 bg-transparent p-0.5 text-navy-400 hover:text-navy-800"
+                      >
+                        <Copy size={14} />
+                      </button>
                     )}
                   </span>
                 </div>
@@ -118,8 +127,9 @@ const TransactionDetails = () => {
 
             <button
               onClick={() => navigate('/support')}
-              style={{ width: '100%', background: '#f0f5fb', color: '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '14px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>
-              Report a problem with this transaction
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-navy-200 bg-white py-3.5 text-sm font-semibold text-navy-900 transition hover:bg-navy-50"
+            >
+              <LifeBuoy size={17} /> Report a problem with this transaction
             </button>
           </>
         )}

@@ -1,72 +1,82 @@
 import { useNavigate } from 'react-router-dom'
+import { MessageCircle, Users, Mail, Headphones, ChevronRight } from 'lucide-react'
+import { PageHeader } from '../components/ui'
+import BottomNav from '../components/BottomNav'
+
+const options = [
+  {
+    href: 'https://wa.me/2348169992202?text=Hi%20SIF%20Support%2C%20I%20need%20help%20with...',
+    icon: MessageCircle,
+    tone: 'bg-emerald-50 text-emerald-600',
+    title: 'Direct WhatsApp chat',
+    text: 'Chat directly with our support agent. We typically reply within minutes.',
+    note: 'Usually replies instantly',
+    noteTone: 'text-emerald-600',
+  },
+  {
+    href: 'https://chat.whatsapp.com/Fb2Gi5hCFPREr2eXPBUQbJ',
+    icon: Users,
+    tone: 'bg-navy-50 text-navy-700',
+    title: 'Join SIF community',
+    text: 'Join our WhatsApp community for updates, tips and to connect with other SIF users.',
+    note: 'Active community',
+    noteTone: 'text-navy-500',
+  },
+  {
+    href: 'mailto:ibrahimsani022@gmail.com',
+    icon: Mail,
+    tone: 'bg-amber-50 text-amber-600',
+    title: 'Email support',
+    text: 'Send us an email and we will get back to you as soon as possible.',
+    note: 'ibrahimsani022@gmail.com',
+    noteTone: 'text-amber-700',
+  },
+]
 
 const SupportCenter = () => {
   const navigate = useNavigate()
 
   return (
-    <div className="app-container">
-      <div style={{ background: '#0d2246', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <button onClick={() => navigate('/dashboard')} style={{ background: 'transparent', border: 'none', color: '#7aa3cc', fontSize: '20px', cursor: 'pointer' }}>←</button>
-        <h2 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '600' }}>Support Center</h2>
-      </div>
+    <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-28">
+      <PageHeader title="Support center" onBack={() => navigate('/dashboard')} />
 
-      <div style={{ padding: '30px 20px' }}>
-
-        <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-          <div style={{ fontSize: '60px', marginBottom: '12px' }}>🎧</div>
-          <h3 style={{ fontSize: '20px', fontWeight: '700', color: '#0d2246', marginBottom: '8px' }}>How can we help?</h3>
-          <p style={{ fontSize: '13px', color: '#5a7fa8', lineHeight: '1.6' }}>Our support team is ready to assist you anytime</p>
+      <div className="px-4 pt-7">
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-navy-900 text-white shadow-lg shadow-navy-900/20">
+            <Headphones size={28} />
+          </div>
+          <h2 className="text-xl font-extrabold tracking-tight text-navy-900">How can we help?</h2>
+          <p className="mt-1.5 text-[13px] text-navy-500">Our support team is ready to assist you anytime</p>
         </div>
 
-        <a href="https://wa.me/2348169992202?text=Hi%20SIF%20Support%2C%20I%20need%20help%20with..." target="_blank" rel="noreferrer" style={{ textDecoration: 'none', display: 'block', marginBottom: '16px' }}>
-          <div style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '16px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
-            <div style={{ width: '56px', height: '56px', background: '#e8f8ef', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px', flexShrink: 0 }}>💬</div>
-            <div style={{ flex: 1 }}>
-              <p style={{ fontSize: '15px', fontWeight: '700', color: '#0d2246', marginBottom: '4px' }}>Direct WhatsApp Chat</p>
-              <p style={{ fontSize: '12px', color: '#5a7fa8', lineHeight: '1.5' }}>Chat directly with our support agent. We typically reply within minutes.</p>
-              <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <div style={{ width: '8px', height: '8px', background: '#25d366', borderRadius: '50%' }}></div>
-                <span style={{ fontSize: '11px', color: '#25d366', fontWeight: '600' }}>Usually replies instantly</span>
-              </div>
-            </div>
-            <span style={{ color: '#5a7fa8', fontSize: '18px' }}>›</span>
-          </div>
-        </a>
-
-        <a href="https://chat.whatsapp.com/Fb2Gi5hCFPREr2eXPBUQbJ" target="_blank" rel="noreferrer" style={{ textDecoration: 'none', display: 'block', marginBottom: '16px' }}>
-          <div style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '16px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
-            <div style={{ width: '56px', height: '56px', background: '#e8f0fb', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px', flexShrink: 0 }}>👥</div>
-            <div style={{ flex: 1 }}>
-              <p style={{ fontSize: '15px', fontWeight: '700', color: '#0d2246', marginBottom: '4px' }}>Join SIF Community</p>
-              <p style={{ fontSize: '12px', color: '#5a7fa8', lineHeight: '1.5' }}>Join our WhatsApp community for updates, tips and connect with other SIF users.</p>
-              <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <div style={{ width: '8px', height: '8px', background: '#7aa3cc', borderRadius: '50%' }}></div>
-                <span style={{ fontSize: '11px', color: '#7aa3cc', fontWeight: '600' }}>Active community</span>
-              </div>
-            </div>
-            <span style={{ color: '#5a7fa8', fontSize: '18px' }}>›</span>
-          </div>
-        </a>
-
-        <a href="mailto:ibrahimsani022@gmail.com" style={{ textDecoration: 'none', display: 'block', marginBottom: '24px' }}>
-          <div style={{ background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '16px', padding: '20px', display: 'flex', alignItems: 'center', gap: '16px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
-            <div style={{ width: '56px', height: '56px', background: '#fef3e8', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px', flexShrink: 0 }}>📧</div>
-            <div style={{ flex: 1 }}>
-              <p style={{ fontSize: '15px', fontWeight: '700', color: '#0d2246', marginBottom: '4px' }}>Email Support</p>
-              <p style={{ fontSize: '12px', color: '#5a7fa8', lineHeight: '1.5' }}>Send us an email and we will get back to you as soon as possible.</p>
-              <p style={{ fontSize: '11px', color: '#b07c00', fontWeight: '600', marginTop: '6px' }}>ibrahimsani022@gmail.com</p>
-            </div>
-            <span style={{ color: '#5a7fa8', fontSize: '18px' }}>›</span>
-          </div>
-        </a>
-
-        <div style={{ background: '#f0f5fb', borderRadius: '12px', padding: '16px', textAlign: 'center' }}>
-          <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246', marginBottom: '6px' }}>Support Hours</p>
-          <p style={{ fontSize: '12px', color: '#5a7fa8', lineHeight: '1.6' }}>Monday - Saturday: 8AM - 10PM</p>
-          <p style={{ fontSize: '12px', color: '#5a7fa8' }}>Sunday: 10AM - 6PM</p>
+        <div className="space-y-3">
+          {options.map(({ href, icon: Icon, tone, title, text, note, noteTone }) => (
+            <a
+              key={title}
+              href={href}
+              target={href.startsWith('http') ? '_blank' : undefined}
+              rel="noreferrer"
+              className="flex items-center gap-4 rounded-2xl border border-navy-100 bg-white p-4 no-underline shadow-sm transition active:scale-[0.99] hover:border-navy-200"
+            >
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tone}`}><Icon size={22} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold text-navy-900">{title}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-navy-500">{text}</span>
+                <span className={`mt-1.5 block truncate text-[11px] font-semibold ${noteTone}`}>{note}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-navy-300" />
+            </a>
+          ))}
         </div>
 
+        <div className="mt-6 rounded-2xl bg-navy-50 px-4 py-4 text-center">
+          <p className="mb-1 text-[13px] font-semibold text-navy-900">Support hours</p>
+          <p className="text-xs text-navy-500">Monday - Saturday: 8AM - 10PM</p>
+          <p className="text-xs text-navy-500">Sunday: 10AM - 6PM</p>
+        </div>
       </div>
+
+      <BottomNav />
     </div>
   )
 }

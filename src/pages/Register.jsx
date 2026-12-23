@@ -3,6 +3,9 @@ import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 
 import toast from 'react-hot-toast'
+import { User, Phone, Mail, Lock } from 'lucide-react'
+import { AuthLayout, Field, SubmitButton } from '../components/AuthLayout'
+import { normalizePhone, isValidPhone } from '../utils/phone'
 
 const Register = () => {
   const navigate = useNavigate()
@@ -17,6 +20,11 @@ const Register = () => {
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
+  }
+
+  // Accepts 0816 999 2202, +234 816 999 2202, 2348169992202 ... and cleans it to 08169992202
+  const handlePhoneChange = (e) => {
+    setForm({ ...form, phone: normalizePhone(e.target.value) })
   }
 
   const handleRegister = async () => {
@@ -35,7 +43,7 @@ const Register = () => {
       return
     }
 
-    if (form.phone.length < 11) {
+    if (!isValidPhone(form.phone)) {
       toast.error('Enter a valid Nigerian phone number')
       return
     }
@@ -54,12 +62,6 @@ const Register = () => {
       return
     }
 
-    // Split full name
-    const nameParts = form.full_name.trim().split(' ')
-    const firstName = nameParts[0]
-    const lastName = nameParts.slice(1).join(' ') || nameParts[0]
-
-    
     // Create profile
     const { error: profileError } = await supabase
       .from('profiles')
@@ -83,123 +85,23 @@ const Register = () => {
   }
 
   return (
-    <div className="app-container">
-      {/* Header */}
-      <div style={{
-        background: '#0d2246',
-        padding: '40px 20px 30px',
-        textAlign: 'center',
-      }}>
-        <h1 style={{
-          fontSize: '36px',
-          fontWeight: '700',
-          color: '#ffffff',
-          letterSpacing: '4px',
-        }}>
-          SIF
-        </h1>
-        <p style={{ color: '#7aa3cc', fontSize: '13px', marginTop: '6px' }}>
-          Create your account
-        </p>
-      </div>
+    <AuthLayout
+      title="Create your account"
+      subtitle="Buy airtime and data in seconds"
+      footer={<>Already have an account? <Link to="/login" className="font-semibold text-navy-900 no-underline">Log in</Link></>}
+    >
+      <form onSubmit={(e) => { e.preventDefault(); handleRegister() }}>
+        <Field label="Full name" icon={User} name="full_name" placeholder="John Doe" autoComplete="name" value={form.full_name} onChange={handleChange} />
+        <Field label="Phone number" icon={Phone} type="tel" inputMode="numeric" name="phone" placeholder="08012345678" autoComplete="tel" value={form.phone} onChange={handlePhoneChange} />
+        <Field label="Email address" icon={Mail} type="email" name="email" placeholder="john@email.com" autoComplete="email" value={form.email} onChange={handleChange} />
+        <Field label="Password" icon={Lock} password name="password" placeholder="Min. 6 characters" autoComplete="new-password" value={form.password} onChange={handleChange} />
+        <Field label="Confirm password" icon={Lock} password name="confirm_password" placeholder="Repeat your password" autoComplete="new-password" value={form.confirm_password} onChange={handleChange} />
 
-      {/* Form */}
-      <div style={{
-        padding: '30px 20px',
-        background: '#ffffff',
-        borderRadius: '24px 24px 0 0',
-        marginTop: '-16px',
-        minHeight: '70vh',
-      }}>
-        <h2 style={{
-          fontSize: '20px',
-          fontWeight: '600',
-          color: '#0d2246',
-          marginBottom: '24px',
-        }}>
-          Get started for free
-        </h2>
-
-        <div className="input-group">
-          <label>Full Name</label>
-          <input
-            type="text"
-            name="full_name"
-            placeholder="John Doe"
-            value={form.full_name}
-            onChange={handleChange}
-          />
+        <div className="mt-2">
+          <SubmitButton loading={loading} loadingText="Creating account…">Create account</SubmitButton>
         </div>
-
-        <div className="input-group">
-          <label>Phone Number</label>
-          <input
-            type="tel"
-            name="phone"
-            placeholder="08012345678"
-            value={form.phone}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="input-group">
-          <label>Email Address</label>
-          <input
-            type="email"
-            name="email"
-            placeholder="john@email.com"
-            value={form.email}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="input-group">
-          <label>Password</label>
-          <input
-            type="password"
-            name="password"
-            placeholder="Min. 6 characters"
-            value={form.password}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="input-group">
-          <label>Confirm Password</label>
-          <input
-            type="password"
-            name="confirm_password"
-            placeholder="••••••••"
-            value={form.confirm_password}
-            onChange={handleChange}
-          />
-        </div>
-
-        <button
-          className="btn-primary"
-          onClick={handleRegister}
-          disabled={loading}
-        >
-          {loading ? 'Creating account...' : 'Create Account'}
-        </button>
-
-        <p style={{
-          textAlign: 'center',
-          fontSize: '13px',
-          color: '#5a7fa8',
-          marginTop: '20px',
-        }}>
-          Already have an account?{' '}
-          <Link to="/login" style={{
-            color: '#0d2246',
-            fontWeight: '600',
-            textDecoration: 'none',
-          }}>
-            Login
-          </Link>
-        </p>
-      </div>
-    </div>
+      </form>
+    </AuthLayout>
   )
 }
 
