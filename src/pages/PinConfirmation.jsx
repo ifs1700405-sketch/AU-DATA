@@ -158,306 +158,65 @@ const PinConfirmation = () => {
     })
   }
 
+  // The server now takes the money, places the order and refunds if it fails.
+  // This screen only sends the request and shows the outcome.
+  const placeOrder = async (action, payload) => {
+    try {
+      const result = await callAPI(action, payload)
+      console.log(action, 'result:', result)
+      await refreshProfile()
+      return result
+    } catch (error) {
+      console.log(action, 'error:', error)
+      return null
+    }
+  }
+
+  const unconfirmed = () =>
+    goToResult(true, 'Your order is being processed. If it does not show as successful in Transaction history within 10 minutes, please contact support before trying again.')
+
   const processAirtime = async (reference) => {
-    try {
-      // Check if this reference already exists (duplicate prevention)
-      const { data: existingTxn } = await supabase
-        .from('transactions')
-        .select('id, status')
-        .eq('reference', reference)
-        .maybeSingle()
+    const result = await placeOrder('buy_airtime', {
+      phone: formatPhone(transactionData.phone),
+      network: transactionData.network,
+      amount: parseFloat(transactionData.amount),
+      reference,
+    })
+    if (!result) return unconfirmed()
 
-      if (existingTxn) {
-        console.log('Duplicate transaction detected - skipping:', reference)
-        if (existingTxn.status === 'success') {
-          goToResult(true, `₦${parseFloat(transactionData.amount).toLocaleString()} ${transactionData.network} airtime already sent to ${transactionData.phone} successfully!`)
-        } else {
-          goToResult(false, 'This transaction was already processed.')
-        }
-        return
-      }
-
-      const result = await callAPI('buy_airtime', {
-        phone: formatPhone(transactionData.phone),
-        network: transactionData.network,
-        amount: parseFloat(transactionData.amount),
-        reference,
-      })
-
-      console.log('Airtime result:', result)
-      const isSuccess = result.status === true
-
-      if (isSuccess) {
-        await supabase
-          .from('profiles')
-          .update({
-            wallet_balance: parseFloat(profile.wallet_balance) - parseFloat(transactionData.amount)
-          })
-          .eq('id', user.id)
-
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'airtime',
-          network: transactionData.network,
-          phone_number: transactionData.phone,
-          amount: transactionData.amount,
-          cost_price: parseFloat(transactionData.amount) * 0.98, // Airtime typically has 2% margin
-          status: 'success',
-          reference,
-          description: transactionData.description,
-        })
-
-        await refreshProfile()
-        goToResult(true, `₦${parseFloat(transactionData.amount).toLocaleString()} ${transactionData.network} airtime sent to ${transactionData.phone} successfully!`)
-      } else {
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'airtime',
-          network: transactionData.network,
-          phone_number: transactionData.phone,
-          amount: transactionData.amount,
-          status: 'failed',
-          reference,
-          description: transactionData.description,
-        })
-        goToResult(false, result.msg || 'Airtime purchase failed. Your wallet was not debited.')
-      }
-    } catch (error) {
-      console.log('Airtime error:', error)
-      goToResult(false, 'Network error. Your wallet was not debited.')
+    const amountText = `₦${parseFloat(transactionData.amount).toLocaleString()}`
+    if (result.sif_outcome === 'success') {
+      goToResult(true, `${amountText} ${transactionData.network} airtime sent to ${transactionData.phone} successfully!`)
+    } else if (result.sif_outcome === 'processing') {
+      goToResult(true, `Your ${amountText} ${transactionData.network} airtime for ${transactionData.phone} is being processed. You will receive it shortly!`)
+    } else {
+      goToResult(false, result.data?.msg || result.msg || result.error || 'Airtime purchase failed. You were not charged.')
     }
   }
 
-  /*old process data
   const processData = async (reference) => {
-    try {
-      // Check if this reference already exists (duplicate prevention)
-      const { data: existingTxn } = await supabase
-        .from('transactions')
-        .select('id, status')
-        .eq('reference', reference)
-        .maybeSingle()
+    const result = await placeOrder('buy_data', {
+      phone: formatPhone(transactionData.phone),
+      network: transactionData.network,
+      plan_db_id: transactionData.plan?.id,
+      reference,
+    })
+    if (!result) return unconfirmed()
 
-      if (existingTxn) {
-        console.log('Duplicate transaction detected - skipping:', reference)
-        if (existingTxn.status === 'success') {
-          goToResult(true, `${transactionData.plan?.plan_name} data already sent to ${transactionData.phone} successfully!`)
-        } else {
-          goToResult(false, 'This transaction was already processed.')
-        }
-        return
-      }
-
-      const result = await callAPI('buy_data', {
-        phone: formatPhone(transactionData.phone),
-        network: transactionData.network,
-        plan_db_id: transactionData.plan?.id,
-        plan_type: transactionData.plan?.plan_type || 'Standard',
-        reference,
-      })
-
-      console.log('Data result:', result)
-      const isSuccess =
-        result.data?.current_status === 'success' ||
-        result.status === 'success' ||
-        result.data?.status === 'success' ||
-        result.data?.Status?.toLowerCase() === 'successful' ||
-        result.Status?.toLowerCase() === 'successful' ||
-        result.status === true
-
-      if (isSuccess) {
-        await supabase
-          .from('profiles')
-          .update({
-            wallet_balance: parseFloat(profile.wallet_balance) - parseFloat(transactionData.amount)
-          })
-          .eq('id', user.id)
-
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'data',
-          network: transactionData.network,
-          phone_number: transactionData.phone,
-          amount: transactionData.amount,
-          cost_price: transactionData.plan?.cost_price || 0,
-          status: 'success',
-          reference,
-          description: transactionData.description,
-        })
-
-        await refreshProfile()
-        goToResult(true, `${transactionData.plan?.plan_name} data sent to ${transactionData.phone} successfully!`)
-      } else {
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'data',
-          network: transactionData.network,
-          phone_number: transactionData.phone,
-          amount: transactionData.amount,
-          status: 'failed',
-          reference,
-          description: transactionData.description,
-        })
-        goToResult(false, result.data?.msg || result.msg || 'Data purchase failed. Your wallet was not debited.')
-      }
-    } catch (error) {
-      console.log('Data error:', error)
-      goToResult(false, 'Network error. Your wallet was not debited.')
-    }
-  }
-
-  //NewProcess Dara*/
-  const processData = async (reference) => {
-    try {
-      // Check delivery mode first
-      const { data: modeSetting } = await supabase
-        .from('app_settings')
-        .select('value')
-        .eq('key', 'data_delivery_mode')
-        .single()
-
-      const isManualMode = modeSetting?.value === 'manual'
-
-      if (isManualMode) {
-        // MANUAL MODE — deduct wallet, record as pending, admin handles delivery
-        await supabase
-          .from('profiles')
-          .update({
-            wallet_balance: parseFloat(profile.wallet_balance) - parseFloat(transactionData.amount)
-          })
-          .eq('id', user.id)
-
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'data',
-          network: transactionData.network,
-          phone_number: transactionData.phone,
-          amount: transactionData.amount,
-          cost_price: transactionData.plan?.cost_price || 0,
-          status: 'pending',
-          reference,
-          description: transactionData.description,
-        })
-
-        await refreshProfile()
-        goToResult(true, `Your data order has been received! ✅ Data will be shared to ${transactionData.phone} shortly. If not received within 10 minutes, please contact support.`)
-        return
-      }
-
-      // AUTOMATIC MODE — Check for duplicate first
-      const { data: existingTxn } = await supabase
-        .from('transactions')
-        .select('id, status')
-        .eq('reference', reference)
-        .maybeSingle()
-
-      if (existingTxn) {
-        console.log('Duplicate detected:', reference)
-        if (existingTxn.status === 'success') {
-          goToResult(true, `${transactionData.plan?.plan_name} data already sent to ${transactionData.phone} successfully!`)
-        } else if (existingTxn.status === 'pending') {
-          goToResult(true, `Your data order is still being processed. Please wait a few minutes.`)
-        } else {
-          goToResult(false, 'This transaction was already processed.')
-        }
-        return
-      }
-
-      // Call data provider using the selected database plan
-      const result = await callAPI('buy_data', {
-        phone: formatPhone(transactionData.phone),
-        network: transactionData.network,
-        plan_db_id: transactionData.plan?.id,
-        reference,
-      })
-
-      console.log('Data result:', result)
-
-      // Read the vendor's real delivery state first. Some vendors reply
-      // status:true even when the order is only queued, so "true" alone
-      // must not be treated as delivered.
-      const deliveryState = String(result.data?.current_status || '').toLowerCase()
-
-      const isProcessing = ['processing', 'queued', 'pending'].includes(deliveryState)
-      const isFailed = ['failed', 'fail', 'error', 'refunded'].includes(deliveryState)
-
-      const isSuccess = !isProcessing && !isFailed && (
-        deliveryState === 'success' ||
-        result.status === 'success' ||
-        result.status === true
+    const planName = transactionData.plan?.plan_name
+    if (result.sif_outcome === 'success') {
+      goToResult(true, `${planName} data sent to ${transactionData.phone} successfully!`)
+    } else if (result.sif_outcome === 'processing') {
+      goToResult(
+        true,
+        result.manual
+          ? `Your data order has been received! Data will be shared to ${transactionData.phone} shortly. If not received within 10 minutes, please contact support.`
+          : `Your ${planName} data order is being processed for ${transactionData.phone}. You will receive it shortly!`
       )
-
-      if (isSuccess) {
-        // INSTANT SUCCESS — deduct and record
-        await supabase
-          .from('profiles')
-          .update({
-            wallet_balance: parseFloat(profile.wallet_balance) - parseFloat(transactionData.amount)
-          })
-          .eq('id', user.id)
-
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'data',
-          network: transactionData.network,
-          phone_number: transactionData.phone,
-          amount: transactionData.amount,
-          cost_price: transactionData.plan?.cost_price || 0,
-          status: 'success',
-          reference,
-          description: transactionData.description,
-        })
-
-        await refreshProfile()
-        goToResult(true, `${transactionData.plan?.plan_name} data sent to ${transactionData.phone} successfully!`)
-
-      } else if (isProcessing) {
-        // PROCESSING/QUEUED — deduct wallet, record as pending, webhook will update later
-        await supabase
-          .from('profiles')
-          .update({
-            wallet_balance: parseFloat(profile.wallet_balance) - parseFloat(transactionData.amount)
-          })
-          .eq('id', user.id)
-
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'data',
-          network: transactionData.network,
-          phone_number: transactionData.phone,
-          amount: transactionData.amount,
-          cost_price: transactionData.plan?.cost_price || 0,
-          status: 'pending',
-          reference,
-          description: transactionData.description,
-        })
-
-        await refreshProfile()
-        goToResult(true, `Your ${transactionData.plan?.plan_name} data order is being processed for ${transactionData.phone}. You will receive it shortly! ⏳`)
-
-      } else {
-        // FAILED — don't deduct wallet
-        await supabase.from('transactions').insert({
-          user_id: user.id,
-          type: 'data',
-          network: transactionData.network,
-          phone_number: transactionData.phone,
-          amount: transactionData.amount,
-          cost_price: transactionData.plan?.cost_price || 0,
-          status: 'failed',
-          reference,
-          description: transactionData.description,
-        })
-
-        goToResult(false, result.data?.msg || result.msg || 'Data purchase failed. Your wallet was not debited.')
-      }
-
-    } catch (error) {
-      console.log('Data error:', error)
-      goToResult(false, 'Network error. Your wallet was not debited.')
+    } else {
+      goToResult(false, result.data?.msg || result.msg || result.error || 'Data purchase failed. You were not charged.')
     }
   }
-  
 
   const filled = pin.join('').length
 
