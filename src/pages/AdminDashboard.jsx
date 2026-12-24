@@ -4,8 +4,20 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import ProvidersPanel from './ProvidersPanel'
+import ApiKeysPanel from './ApiKeysPanel'
 import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus } from 'lucide-react'
 import { StatusBadge, Empty, money } from '../components/ui'
+
+const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
+const callAdmin = async (action, data) => {
+  const { data: { session } } = await supabase.auth.getSession()
+  const res = await fetch(SIF_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+    body: JSON.stringify({ action, data }),
+  })
+  return res.json()
+}
 
 const AdminDashboard = () => {
   const navigate = useNavigate()
@@ -235,9 +247,8 @@ const AdminDashboard = () => {
 
   const handleCreditWallet = async (txn) => {
     if (!window.confirm(`Credit ₦${parseFloat(txn.amount).toLocaleString()} to ${txn.profiles?.full_name}?`)) return
-    const newBalance = parseFloat(txn.profiles?.wallet_balance || 0) + parseFloat(txn.amount)
-    await supabase.from('profiles').update({ wallet_balance: newBalance }).eq('id', txn.user_id)
-    await supabase.from('transactions').update({ status: 'success' }).eq('id', txn.id)
+    const res = await callAdmin('admin_credit_funding', { txn_id: txn.id }).catch(() => null)
+    if (!res?.ok) { toast.error(res?.msg || 'Could not credit the wallet'); fetchPendingFunding(); return }
     toast.success(`₦${parseFloat(txn.amount).toLocaleString()} credited to ${txn.profiles?.full_name}!`)
     fetchPendingFunding()
     fetchStats()
@@ -379,9 +390,8 @@ const AdminDashboard = () => {
 
   const handleRefundAndFail = async (txn) => {
     if (!window.confirm(`Refund ₦${parseFloat(txn.amount).toLocaleString()} to ${txn.profiles?.full_name} and mark as failed?`)) return
-    const newBalance = parseFloat(txn.profiles?.wallet_balance || 0) + parseFloat(txn.amount)
-    await supabase.from('profiles').update({ wallet_balance: newBalance }).eq('id', txn.user_id)
-    await supabase.from('transactions').update({ status: 'failed' }).eq('id', txn.id)
+    const res = await callAdmin('admin_refund_order', { txn_id: txn.id }).catch(() => null)
+    if (!res?.ok) { toast.error(res?.msg || 'Could not refund this order'); fetchPendingDataOrders(); return }
     toast.success(`₦${parseFloat(txn.amount).toLocaleString()} refunded to ${txn.profiles?.full_name}!`)
     fetchPendingDataOrders()
     fetchStats()
@@ -769,6 +779,8 @@ const AdminDashboard = () => {
         {/* ── SETTINGS ── */}
         {activeTab === 'settings' && (
           <div className="space-y-4">
+            <ApiKeysPanel />
+
             {/* Data Delivery Mode */}
             <div className={panel}>
               <h3 className={`${h3} mb-1 flex items-center gap-2`}><Wifi size={16} /> Data delivery mode</h3>
