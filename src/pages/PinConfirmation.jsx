@@ -133,6 +133,8 @@ const PinConfirmation = () => {
 
     if (transactionData.type === 'airtime') await processAirtime(transactionReference)
     if (transactionData.type === 'data') await processData(transactionReference)
+    if (transactionData.type === 'cable') await processBill('buy_cable', transactionReference)
+    if (transactionData.type === 'electricity') await processBill('buy_electricity', transactionReference)
 
     setLoading(false)
   }
@@ -146,11 +148,12 @@ const PinConfirmation = () => {
     await handleConfirmPinAuto(pinValue)
   }
 
-  const goToResult = (success, message) => {
+  const goToResult = (success, message, token) => {
     navigate('/transaction-result', {
       state: {
         success,
         message,
+        token,
         amount: transactionData.amount,
         description: transactionData.description,
         type: transactionData.type,
@@ -215,6 +218,25 @@ const PinConfirmation = () => {
       )
     } else {
       goToResult(false, result.data?.msg || result.msg || result.error || 'Data purchase failed. You were not charged.')
+    }
+  }
+
+  // Cable TV and electricity: same server-side flow as data (charge, order, refund on failure)
+  const processBill = async (action, reference) => {
+    const t = transactionData
+    const payload = action === 'buy_cable'
+      ? { plan_db_id: t.plan?.id, number: t.number, customer_name: t.customer_name, phone: t.phone ? formatPhone(t.phone) : '', reference }
+      : { disco: t.disco, meter_type: t.meter_type, number: t.number, amount: t.units_amount, customer_name: t.customer_name, phone: t.phone ? formatPhone(t.phone) : '', reference }
+    const result = await placeOrder(action, payload)
+    if (!result) return unconfirmed()
+
+    const what = action === 'buy_cable' ? `${t.plan?.provider} ${t.plan?.plan_name}` : `${t.disco} ₦${parseFloat(t.units_amount).toLocaleString()} electricity`
+    if (result.sif_outcome === 'success') {
+      goToResult(true, `${what} for ${t.number} was successful!`, result.token)
+    } else if (result.sif_outcome === 'processing') {
+      goToResult(true, `Your ${what} order for ${t.number} is being processed. You will receive it shortly!`)
+    } else {
+      goToResult(false, result.data?.msg || result.msg || result.error || 'The order failed. You were not charged.')
     }
   }
 

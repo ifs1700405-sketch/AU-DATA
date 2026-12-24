@@ -12,7 +12,7 @@ const statusStyles = {
   failed: { ring: 'bg-red-50 text-red-600', pill: 'bg-red-50 text-red-700', label: 'Failed', Icon: XCircle },
 }
 
-const typeLabels = { airtime: 'Airtime', data: 'Data', wallet_funding: 'Wallet Funding' }
+const typeLabels = { airtime: 'Airtime', data: 'Data', cable: 'Cable TV', electricity: 'Electricity', wallet_funding: 'Wallet Funding' }
 
 const TransactionDetails = () => {
   const navigate = useNavigate()
@@ -52,6 +52,8 @@ const TransactionDetails = () => {
     { label: 'Type', value: typeLabels[txn.type] || txn.type },
     txn.network && { label: 'Network', value: txn.network },
     txn.phone_number && { label: 'Phone number', value: txn.phone_number },
+    txn.meta?.customer_name && { label: 'Account name', value: txn.meta.customer_name },
+    txn.meta?.number && { label: txn.type === 'electricity' ? 'Meter number' : 'Decoder number', value: txn.meta.number },
     { label: 'Description', value: txn.description },
     {
       label: 'Date & time',
@@ -100,6 +102,20 @@ const TransactionDetails = () => {
                 <p className="mt-3 text-xs text-navy-500">This transaction did not go through.</p>
               )}
             </div>
+
+            {txn.meta?.token && (
+              <div className="mb-5 rounded-2xl border-2 border-dashed border-navy-200 bg-navy-50 px-4 py-4 text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">Electricity token</p>
+                <p className="mt-1 break-all font-mono text-xl font-extrabold tracking-wider text-navy-900">{txn.meta.token}</p>
+                <button
+                  type="button"
+                  onClick={() => copy(txn.meta.token)}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900"
+                >
+                  <Copy size={13} /> Copy token
+                </button>
+              </div>
+            )}
 
             <div className="mb-5 rounded-2xl border border-navy-100 bg-navy-50 px-4">
               {rows.map((row, i) => (

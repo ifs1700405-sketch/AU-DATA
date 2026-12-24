@@ -18,6 +18,7 @@ const callAdmin = async (action, data) => {
 
 const GROUPS = [
   { title: 'SMEPlug', names: ['SME_SECRET_KEY'] },
+  { title: 'Cable TV & Electricity vendor', names: ['BILLS_API_KEY'] },
   { title: 'PaymentPoint (virtual accounts)', names: ['PP_SECRET_KEY', 'PP_API_KEY', 'PP_BUSINESS_ID'] },
 ]
 

@@ -5,8 +5,10 @@ import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import ProvidersPanel from './ProvidersPanel'
 import ApiKeysPanel from './ApiKeysPanel'
+import ContactSettingsPanel from './ContactSettingsPanel'
+import BillsPanel from './BillsPanel'
 import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus, ArrowUpDown } from 'lucide-react'
-import { StatusBadge, Empty, money } from '../components/ui'
+import { StatusBadge, Empty, Skeleton, money } from '../components/ui'
 
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
 const callAdmin = async (action, data) => {
@@ -248,7 +250,7 @@ const AdminDashboard = () => {
     const { data } = await supabase
       .from('transactions')
       .select('*, profiles(full_name, phone, wallet_balance)')
-      .eq('type', 'data')
+      .in('type', ['data', 'cable', 'electricity'])
       .eq('status', 'pending')
       .order('created_at', { ascending: false })
     setPendingDataOrders(data || [])
@@ -444,8 +446,25 @@ const AdminDashboard = () => {
 
   if (loading) {
     return (
-      <div className="grid min-h-screen place-items-center bg-navy-900">
-        <p className="text-sm text-navy-300">Loading Admin Dashboard…</p>
+      <div className="mx-auto min-h-screen w-full max-w-3xl bg-white">
+        <div className="bg-navy-900 px-5 pb-8 pt-6">
+          <div className="flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-white/15 text-sm font-extrabold tracking-widest text-white">SIF</div>
+            <div className="space-y-2">
+              <div className="h-3.5 w-32 animate-pulse rounded-full bg-white/20" />
+              <div className="h-2.5 w-20 animate-pulse rounded-full bg-white/10" />
+            </div>
+          </div>
+        </div>
+        <div className="-mt-4 flex gap-2 overflow-hidden px-4">
+          {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10 w-24 shrink-0 rounded-xl" />)}
+        </div>
+        <div className="grid grid-cols-2 gap-3 p-4">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full" />)}
+        </div>
+        <div className="space-y-2.5 px-4">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+        </div>
       </div>
     )
   }
@@ -802,6 +821,10 @@ const AdminDashboard = () => {
         {/* ── SETTINGS ── */}
         {activeTab === 'settings' && (
           <div className="space-y-4">
+            <ContactSettingsPanel />
+
+            <BillsPanel />
+
             <ApiKeysPanel />
 
             {/* Data Delivery Mode */}

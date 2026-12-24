@@ -17,6 +17,9 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import TransactionResult from './pages/TransactionResult'
 import TransactionDetails from './pages/TransactionDetails'
+import CableTV from './pages/CableTV'
+import Electricity from './pages/Electricity'
+import AirtimeToCash from './pages/AirtimeToCash'
 
 function App() {
   return (
@@ -30,6 +33,9 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/buy-airtime" element={<BuyAirtime />} />
           <Route path="/buy-data" element={<BuyData />} />
+          <Route path="/cable-tv" element={<CableTV />} />
+          <Route path="/electricity" element={<Electricity />} />
+          <Route path="/airtime-to-cash" element={<AirtimeToCash />} />
           <Route path="/fund-wallet" element={<FundWallet />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/transactions/:id" element={<TransactionDetails />} />

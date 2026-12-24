@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../services/supabase'
+import { PageLoader } from '../components/ui'
 
 const AuthContext = createContext({})
 
@@ -55,7 +56,7 @@ export const AuthProvider = ({ children }) => {
       logout,
       refreshProfile
     }}>
-      {!loading && children}
+      {loading ? <PageLoader /> : children}
     </AuthContext.Provider>
   )
 }

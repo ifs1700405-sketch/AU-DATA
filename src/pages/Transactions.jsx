@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Wifi, Smartphone, ArrowDownLeft, Wallet, ChevronRight, Inbox } from 'lucide-react'
+import { Wifi, Smartphone, ArrowDownLeft, Wallet, ChevronRight, Inbox, Tv, Zap } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import { PageHeader, StatusBadge, Skeleton, Empty, money } from '../components/ui'
 
-const typeIcon = { airtime: Smartphone, data: Wifi, wallet_funding: ArrowDownLeft }
+const typeIcon = { airtime: Smartphone, data: Wifi, cable: Tv, electricity: Zap, wallet_funding: ArrowDownLeft }
 
 const filters = [
   { id: 'all', label: 'All' },
   { id: 'airtime', label: 'Airtime' },
   { id: 'data', label: 'Data' },
+  { id: 'cable', label: 'Cable' },
+  { id: 'electricity', label: 'Power' },
   { id: 'wallet_funding', label: 'Funding' },
 ]
 

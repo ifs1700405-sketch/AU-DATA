@@ -2,39 +2,42 @@ import { useNavigate } from 'react-router-dom'
 import { MessageCircle, Users, Mail, Headphones, ChevronRight } from 'lucide-react'
 import { PageHeader } from '../components/ui'
 import BottomNav from '../components/BottomNav'
-
-const options = [
-  {
-    href: 'https://wa.me/2348169992202?text=Hi%20SIF%20Support%2C%20I%20need%20help%20with...',
-    icon: MessageCircle,
-    tone: 'bg-emerald-50 text-emerald-600',
-    title: 'Direct WhatsApp chat',
-    text: 'Chat directly with our support agent. We typically reply within minutes.',
-    note: 'Usually replies instantly',
-    noteTone: 'text-emerald-600',
-  },
-  {
-    href: 'https://chat.whatsapp.com/Fb2Gi5hCFPREr2eXPBUQbJ',
-    icon: Users,
-    tone: 'bg-navy-50 text-navy-700',
-    title: 'Join SIF community',
-    text: 'Join our WhatsApp community for updates, tips and to connect with other SIF users.',
-    note: 'Active community',
-    noteTone: 'text-navy-500',
-  },
-  {
-    href: 'mailto:ibrahimsani022@gmail.com',
-    icon: Mail,
-    tone: 'bg-amber-50 text-amber-600',
-    title: 'Email support',
-    text: 'Send us an email and we will get back to you as soon as possible.',
-    note: 'ibrahimsani022@gmail.com',
-    noteTone: 'text-amber-700',
-  },
-]
+import { useSiteSettings, whatsappLink } from '../services/siteSettings'
 
 const SupportCenter = () => {
   const navigate = useNavigate()
+  const { settings } = useSiteSettings()
+
+  // Phone number, group link and email are edited in Admin → Settings → Contact & support
+  const options = [
+    {
+      href: whatsappLink(settings.support_whatsapp, 'Hi SIF Support, I need help with...'),
+      icon: MessageCircle,
+      tone: 'bg-emerald-50 text-emerald-600',
+      title: 'Direct WhatsApp chat',
+      text: 'Chat directly with our support agent. We typically reply within minutes.',
+      note: 'Usually replies instantly',
+      noteTone: 'text-emerald-600',
+    },
+    settings.community_link && {
+      href: settings.community_link,
+      icon: Users,
+      tone: 'bg-navy-50 text-navy-700',
+      title: 'Join SIF community',
+      text: 'Join our WhatsApp community for updates, tips and to connect with other SIF users.',
+      note: 'Active community',
+      noteTone: 'text-navy-500',
+    },
+    settings.support_email && {
+      href: `mailto:${settings.support_email}`,
+      icon: Mail,
+      tone: 'bg-amber-50 text-amber-600',
+      title: 'Email support',
+      text: 'Send us an email and we will get back to you as soon as possible.',
+      note: settings.support_email,
+      noteTone: 'text-amber-700',
+    },
+  ].filter(Boolean)
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-28">

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
-import { Smartphone, Wifi, Wallet, History, LogOut, Copy, Eye, EyeOff, ArrowDownLeft, ChevronRight, Landmark, Plus, Receipt } from 'lucide-react'
+import { Smartphone, Wifi, Tv, Zap, Banknote, Wallet, History, LogOut, Copy, Eye, EyeOff, ArrowDownLeft, ChevronRight, Landmark, Plus, Receipt } from 'lucide-react'
 import BottomNav from '../components/BottomNav'
 import { StatusBadge, Skeleton, Empty, money } from '../components/ui'
 
@@ -112,7 +112,13 @@ const Dashboard = () => {
     { icon: History, label: 'History', path: '/transactions' },
   ]
 
-  const txnIcon = (type) => (type === 'airtime' ? Smartphone : type === 'data' ? Wifi : ArrowDownLeft)
+  const moreServices = [
+    { icon: Tv, label: 'Cable TV', path: '/cable-tv' },
+    { icon: Zap, label: 'Electricity', path: '/electricity' },
+    { icon: Banknote, label: 'Airtime 2 Cash', path: '/airtime-to-cash' },
+  ]
+
+  const txnIcon = (type) => (type === 'airtime' ? Smartphone : type === 'data' ? Wifi : type === 'cable' ? Tv : type === 'electricity' ? Zap : ArrowDownLeft)
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-24">
@@ -207,6 +213,23 @@ const Dashboard = () => {
             >
               <span className="grid h-14 w-14 place-items-center rounded-2xl bg-navy-50 text-navy-900 ring-1 ring-navy-100">
                 <Icon size={24} strokeWidth={1.9} />
+              </span>
+              <span className="text-[11px] font-semibold text-navy-900">{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* More services */}
+        <h3 className="mb-3 mt-6 text-sm font-bold text-navy-900">More services</h3>
+        <div className="grid grid-cols-3 gap-3">
+          {moreServices.map(({ icon: Icon, label, path }) => (
+            <button
+              key={label}
+              onClick={() => navigate(path)}
+              className="flex flex-col items-center gap-2 rounded-2xl border border-navy-100 bg-white px-2 py-4 shadow-sm transition active:scale-95 hover:border-navy-200"
+            >
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-navy-900 text-white">
+                <Icon size={22} strokeWidth={1.9} />
               </span>
               <span className="text-[11px] font-semibold text-navy-900">{label}</span>
             </button>
