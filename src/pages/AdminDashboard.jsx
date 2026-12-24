@@ -5,7 +5,7 @@ import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import ProvidersPanel from './ProvidersPanel'
 import ApiKeysPanel from './ApiKeysPanel'
-import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus } from 'lucide-react'
+import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus, ArrowUpDown } from 'lucide-react'
 import { StatusBadge, Empty, money } from '../components/ui'
 
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
@@ -73,16 +73,27 @@ const AdminDashboard = () => {
 
   // Search
   const [userSearch, setUserSearch] = useState('')
+  const [userSort, setUserSort] = useState('default') // default | high | low
 
   // Computed
-  const filteredUsers = users.filter((u) => {
-    const search = userSearch.toLowerCase()
-    return (
-      u.full_name?.toLowerCase().includes(search) ||
-      u.email?.toLowerCase().includes(search) ||
-      u.phone?.includes(search)
-    )
-  })
+  // SMEPlug is built in, so it is never offered as a custom provider
+  const customProviders = providers.filter((p) => String(p.name || '').trim().toLowerCase() !== 'smeplug')
+  const filteredUsers = users
+    .filter((u) => {
+      const search = userSearch.toLowerCase()
+      return (
+        u.full_name?.toLowerCase().includes(search) ||
+        u.email?.toLowerCase().includes(search) ||
+        u.phone?.includes(search)
+      )
+    })
+    .sort((a, b) => {
+      const x = parseFloat(a.wallet_balance || 0)
+      const y = parseFloat(b.wallet_balance || 0)
+      if (userSort === 'high') return y - x
+      if (userSort === 'low') return x - y
+      return 0 // keep the original order
+    })
 
   useEffect(() => {
     if (profile && !profile?.is_admin) {
@@ -589,7 +600,19 @@ const AdminDashboard = () => {
                 className="w-full rounded-xl border border-navy-200 bg-white py-3 pl-10 pr-4 text-sm text-navy-900 outline-none transition focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10"
               />
             </div>
-            <p className={`${muted} mb-3`}>{filteredUsers.length} of {users.length} users</p>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className={muted}>{filteredUsers.length} of {users.length} users</p>
+              <button
+                type="button"
+                onClick={() => setUserSort(userSort === 'default' ? 'high' : userSort === 'high' ? 'low' : 'default')}
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                  userSort === 'default' ? 'border-navy-200 bg-white text-navy-900 hover:bg-navy-50' : 'border-navy-900 bg-navy-900 text-white'
+                }`}
+              >
+                <ArrowUpDown size={13} />
+                {userSort === 'high' ? 'Balance: high to low' : userSort === 'low' ? 'Balance: low to high' : 'Sort by balance'}
+              </button>
+            </div>
             <div className="space-y-2">
               {filteredUsers.map((u) => (
                 <div key={u.id} className={`${card} flex items-center justify-between`}>
@@ -663,7 +686,7 @@ const AdminDashboard = () => {
                   onChange={(e) => setNewPlan({ ...newPlan, selected_provider: e.target.value })}
                 >
                   <option value="SMEPlug">SMEPlug</option>
-                  {providers.filter((p) => p.is_active).map((p) => (
+                  {customProviders.filter((p) => p.is_active).map((p) => (
                     <option key={p.id} value={p.name}>{p.name}</option>
                   ))}
                 </select>
@@ -731,7 +754,7 @@ const AdminDashboard = () => {
                           onChange={(e) => setEditingPlan({ ...editingPlan, selected_provider: e.target.value })}
                         >
                           <option value="SMEPlug">SMEPlug</option>
-                          {providers.filter((p) => p.is_active).map((p) => (
+                          {customProviders.filter((p) => p.is_active).map((p) => (
                             <option key={p.id} value={p.name}>{p.name}</option>
                           ))}
                         </select>

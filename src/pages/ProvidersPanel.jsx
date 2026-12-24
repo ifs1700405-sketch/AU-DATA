@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
+import { Plus, Pencil, Power, Repeat, KeyRound, ChevronDown, ChevronUp, Save, TriangleAlert } from 'lucide-react'
 
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
 
@@ -98,15 +99,13 @@ const toPayload = (f) => {
   }
 }
 
-const card = { background: '#ffffff', border: '1px solid #e8f0f8', borderRadius: '10px', padding: '12px', marginBottom: '8px' }
-const panel = { background: '#f0f5fb', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #c5d5e8' }
-const h3 = { fontSize: '14px', fontWeight: '600', color: '#0d2246', marginBottom: '12px' }
-const small = { fontSize: '11px', color: '#5a7fa8' }
-const chip = (on) => ({
-  fontSize: '10px', padding: '3px 9px', borderRadius: '20px', fontWeight: '600',
-  background: on ? '#e6f5ee' : '#fdecea', color: on ? '#1a7f4b' : '#c0392b',
-})
-const ghostBtn = { background: '#f0f5fb', color: '#0d2246', border: '1px solid #c5d5e8', borderRadius: '8px', padding: '6px 12px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }
+const card = 'rounded-2xl border border-navy-100 bg-white p-4 shadow-sm'
+const panel = 'rounded-2xl border border-navy-100 bg-navy-50/70 p-4'
+const h3 = 'text-sm font-bold text-navy-900'
+const small = 'text-[11px] text-navy-500'
+const softBtn = 'rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 transition hover:bg-navy-50 active:scale-95'
+const chip = (on) => `rounded-full px-2.5 py-0.5 text-[10px] font-bold ${on ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`
+const checkRow = 'mb-2 flex items-center gap-2.5 text-xs text-navy-900'
 
 const ProvidersPanel = ({ plans = [], onChanged }) => {
   const [list, setList] = useState([])
@@ -123,6 +122,18 @@ const ProvidersPanel = ({ plans = [], onChanged }) => {
     const res = await callAdmin('admin_list_providers')
     if (res.providers) setList(res.providers)
     else if (res.error) toast.error(res.error)
+  }
+
+  // SMEPlug is built in. An old "SMEPlug" row may exist in the table; it only carries the backup setting.
+  const isSme = (p) => String(p.name || '').trim().toLowerCase() === 'smeplug'
+  const smeRow = list.find(isSme)
+  const customList = list.filter((p) => !isSme(p))
+  const smeIsBackup = !!smeRow?.is_backup
+
+  const toggleSmeBackup = async () => {
+    const res = await callAdmin('admin_set_smeplug', { is_backup: !smeIsBackup, priority: smeRow?.priority ?? 100 })
+    if (res.ok) { toast.success(!smeIsBackup ? 'SMEPlug is now a backup' : 'SMEPlug is no longer a backup'); await load(); onChanged && onChanged() }
+    else toast.error(res.error || 'Could not update SMEPlug')
   }
 
   useEffect(() => { load() }, [])
@@ -201,18 +212,20 @@ const ProvidersPanel = ({ plans = [], onChanged }) => {
     <>
       {/* ── Add / edit form ── */}
       {form ? (
-        <div style={panel}>
-          <h3 style={h3}>{form.id ? `✏️ Edit ${form.name}` : '➕ Add New Provider'}</h3>
+        <div className={`${panel} mb-6`}>
+          <h3 className={`${h3} mb-4 flex items-center gap-2`}>
+            {form.id ? <><Pencil size={15} /> Edit {form.name}</> : <><Plus size={16} /> Add new provider</>}
+          </h3>
 
-          {input('Provider Name', 'name', 'e.g. Ridamsub')}
+          {input('Provider name', 'name', 'e.g. Ridamsub')}
           {input('API URL (the "buy data" address)', 'api_url', 'https://vendor.com/api/data/')}
           <div className="input-group">
-            <label>API Key {form.has_key && <span style={small}>(saved — leave blank to keep it)</span>}</label>
+            <label>API key {form.has_key && <span className="font-normal text-navy-400">(saved — leave blank to keep it)</span>}</label>
             <input type="password" autoComplete="off" placeholder={form.has_key ? '••••••••' : "Vendor's API key / token"} value={form.api_key} onChange={(e) => setF({ api_key: e.target.value })} />
           </div>
 
-          <p style={{ ...small, marginBottom: '8px', fontWeight: '600' }}>Network IDs at this vendor (leave blank for networks they don't sell)</p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          <p className="mb-2 text-xs font-semibold text-navy-700">Network IDs at this vendor <span className="font-normal text-navy-400">(leave blank for networks they don't sell)</span></p>
+          <div className="grid grid-cols-2 gap-x-3">
             {NETWORKS.map((n) => (
               <div className="input-group" key={n}>
                 <label>{n}</label>
@@ -221,23 +234,24 @@ const ProvidersPanel = ({ plans = [], onChanged }) => {
             ))}
           </div>
 
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#0d2246', margin: '4px 0 8px' }}>
-            <input type="checkbox" checked={form.is_backup} onChange={(e) => setF({ is_backup: e.target.checked })} />
+          <label className={checkRow}>
+            <input type="checkbox" className="h-4 w-4 accent-navy-900" checked={form.is_backup} onChange={(e) => setF({ is_backup: e.target.checked })} />
             Use as backup — try this vendor if another one clearly fails
           </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#0d2246', marginBottom: '8px' }}>
-            <input type="checkbox" checked={form.is_active} onChange={(e) => setF({ is_active: e.target.checked })} />
+          <label className={`${checkRow} mb-4`}>
+            <input type="checkbox" className="h-4 w-4 accent-navy-900" checked={form.is_active} onChange={(e) => setF({ is_active: e.target.checked })} />
             Active
           </label>
 
-          <button type="button" onClick={() => setF({ advanced: !form.advanced })} style={{ ...ghostBtn, marginBottom: '10px' }}>
-            {form.advanced ? '▲ Hide' : '▼ Show'} advanced (only if this vendor is different)
+          <button type="button" onClick={() => setF({ advanced: !form.advanced })} className={`${softBtn} mb-4 flex items-center gap-1.5`}>
+            {form.advanced ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            Advanced (only if this vendor is different)
           </button>
 
           {form.advanced && (
             <>
               {input('Key header name', 'auth_header', 'Authorization')}
-              {input('Key prefix (e.g. "Token " or "Bearer ", blank for none)', 'auth_prefix', 'Token ')}
+              {input('Key prefix ("Token " or "Bearer ", blank for none)', 'auth_prefix', 'Token ')}
               <div className="input-group">
                 <label>Phone number format</label>
                 <select value={form.phone_format} onChange={(e) => setF({ phone_format: e.target.value })}>
@@ -251,9 +265,9 @@ const ProvidersPanel = ({ plans = [], onChanged }) => {
                   rows={8}
                   value={form.body_template}
                   onChange={(e) => setF({ body_template: e.target.value })}
-                  style={{ width: '100%', fontFamily: 'monospace', fontSize: '12px', border: '1px solid #c5d5e8', borderRadius: '8px', padding: '10px' }}
+                  className="w-full rounded-xl border border-navy-200 bg-white p-3 font-mono text-xs text-navy-900 outline-none focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10"
                 />
-                <p style={small}>Placeholders: {'{network_id}'} {'{plan_id}'} {'{phone}'} {'{reference}'} {'{network}'}</p>
+                <p className={`${small} mt-1.5`}>Placeholders: {'{network_id}'} {'{plan_id}'} {'{phone}'} {'{reference}'} {'{network}'}</p>
               </div>
               {input('Where is the status in the reply?', 'status_path', 'Status  (or data.status)')}
               {input('Words that mean SUCCESS', 'success_values', 'successful,success')}
@@ -263,83 +277,105 @@ const ProvidersPanel = ({ plans = [], onChanged }) => {
             </>
           )}
 
-          <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-            <button className="btn-primary" disabled={saving} onClick={() => saveProvider(form)} style={{ flex: 1 }}>
-              {saving ? 'Saving...' : '💾 Save Provider'}
+          <div className="mt-2 flex gap-2">
+            <button disabled={saving} onClick={() => saveProvider(form)} className="flex flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-navy-900 py-3.5 text-sm font-semibold text-white shadow-lg shadow-navy-900/20 transition hover:bg-navy-800 active:scale-[0.99] disabled:opacity-60">
+              <Save size={16} /> {saving ? 'Saving…' : 'Save provider'}
             </button>
-            <button onClick={() => setForm(null)} style={{ flex: 1, background: '#f0f5fb', color: '#0d2246', border: '1px solid #c5d5e8', borderRadius: '10px', padding: '14px', fontSize: '14px', cursor: 'pointer' }}>Cancel</button>
+            <button onClick={() => setForm(null)} className="flex-1 rounded-xl border border-navy-200 bg-white py-3.5 text-sm font-semibold text-navy-900 transition hover:bg-navy-50">Cancel</button>
           </div>
         </div>
       ) : (
-        <button className="btn-primary" onClick={() => setForm(emptyForm())} style={{ marginBottom: '20px' }}>➕ Add New Provider</button>
+        <button onClick={() => setForm(emptyForm())} className="mb-6 flex w-full items-center justify-center gap-2 rounded-xl border-0 bg-navy-900 py-3.5 text-sm font-semibold text-white shadow-lg shadow-navy-900/20 transition hover:bg-navy-800 active:scale-[0.99]">
+          <Plus size={17} /> Add new provider
+        </button>
       )}
 
       {/* ── Provider list ── */}
-      <h3 style={h3}>📋 All Providers</h3>
-      <div style={card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246' }}>SMEPlug</p>
-            <p style={small}>Built in — key is saved as a server secret</p>
+      <h3 className={`${h3} mb-3`}>All providers</h3>
+      <div className="mb-6 space-y-2">
+        <div className={card}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[13px] font-semibold text-navy-900">SMEPlug</p>
+              <p className={small}>Built in · its key is managed in Settings → API keys</p>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              <span className={chip(true)}>Built-in</span>
+              {smeIsBackup && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">Backup</span>}
+            </div>
           </div>
-          <span style={chip(true)}>Built-in</span>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button className={`${softBtn} flex items-center gap-1.5`} onClick={toggleSmeBackup}>
+              <Repeat size={12} /> {smeIsBackup ? 'Not a backup' : 'Make backup'}
+            </button>
+          </div>
+          {smeIsBackup && <p className={`${small} mt-2`}>Used only when another provider clearly fails, and only for plans that have a SMEPlug Plan ID.</p>}
         </div>
+
+        {customList.map((p) => (
+          <div key={p.id} className={card}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-navy-900">{p.name}</p>
+                <p className={`${small} break-all`}>{p.api_url}</p>
+                <p className={`${small} mt-1 flex items-center gap-1`}>
+                  {p.has_key ? <><KeyRound size={12} /> Key saved</> : <span className="flex items-center gap-1 text-amber-700"><TriangleAlert size={12} /> No key saved</span>}
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <span className={chip(p.is_active)}>{p.is_active ? 'Active' : 'Inactive'}</span>
+                {p.is_backup && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">Backup</span>}
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button className={`${softBtn} flex items-center gap-1.5`} onClick={() => setForm(formFromProvider(p))}><Pencil size={12} /> Edit</button>
+              <button className={`${softBtn} flex items-center gap-1.5`} onClick={() => quickToggle(p, 'is_active')}><Power size={12} /> {p.is_active ? 'Switch off' : 'Switch on'}</button>
+              <button className={`${softBtn} flex items-center gap-1.5`} onClick={() => quickToggle(p, 'is_backup')}><Repeat size={12} /> {p.is_backup ? 'Not a backup' : 'Make backup'}</button>
+            </div>
+          </div>
+        ))}
       </div>
-      {list.map((p) => (
-        <div key={p.id} style={card}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-            <div style={{ minWidth: 0 }}>
-              <p style={{ fontSize: '13px', fontWeight: '600', color: '#0d2246' }}>{p.name}</p>
-              <p style={{ ...small, wordBreak: 'break-all' }}>{p.api_url}</p>
-              <p style={small}>{p.has_key ? '🔑 Key saved' : '⚠️ No key saved'}</p>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
-              <span style={chip(p.is_active)}>{p.is_active ? 'Active' : 'Inactive'}</span>
-              {p.is_backup && <span style={{ ...chip(true), background: '#fff5e0', color: '#b07c00' }}>Backup</span>}
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '6px', marginTop: '10px', flexWrap: 'wrap' }}>
-            <button style={ghostBtn} onClick={() => setForm(formFromProvider(p))}>Edit</button>
-            <button style={ghostBtn} onClick={() => quickToggle(p, 'is_active')}>{p.is_active ? 'Switch off' : 'Switch on'}</button>
-            <button style={ghostBtn} onClick={() => quickToggle(p, 'is_backup')}>{p.is_backup ? 'Not a backup' : 'Make backup'}</button>
-          </div>
-        </div>
-      ))}
 
       {/* ── Plan IDs per provider ── */}
-      <div style={{ ...panel, marginTop: '20px' }}>
-        <h3 style={h3}>🔢 Plan IDs</h3>
-        <p style={{ ...small, marginBottom: '12px' }}>
-          Each vendor has its own ID for the same plan. Pick a vendor and enter the ID for every plan you want it to be able to deliver
+      <div className={`${panel} mb-6`}>
+        <h3 className={`${h3} mb-1`}>Plan IDs</h3>
+        <p className={`${small} mb-4`}>
+          Each vendor has its own ID for the same plan. Pick a vendor and enter the ID for every plan you want it to deliver
           (as the main provider or as a backup). SMEPlug IDs are still set on the plan itself.
         </p>
         <div className="input-group">
           <label>Provider</label>
           <select value={mapProviderId} onChange={(e) => loadMapping(e.target.value)}>
             <option value="">Select a provider…</option>
-            {list.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+            {customList.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
           </select>
         </div>
 
         {mapProvider && (
           <>
-            {plans.map((pl) => (
-              <div key={pl.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 0', borderBottom: '1px solid #dfe9f5' }}>
-                <div style={{ minWidth: 0 }}>
-                  <p style={{ fontSize: '12px', fontWeight: '600', color: '#0d2246' }}>{pl.plan_name}</p>
-                  <p style={small}>{pl.network} · ₦{parseFloat(pl.selling_price || 0).toLocaleString()}</p>
+            <div className="divide-y divide-navy-100">
+              {plans.map((pl) => (
+                <div key={pl.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-navy-900">{pl.plan_name}</p>
+                    <p className={small}>{pl.network} · ₦{parseFloat(pl.selling_price || 0).toLocaleString()}</p>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Plan ID"
+                    value={mapValues[pl.id] ?? ''}
+                    onChange={(e) => setMapValues({ ...mapValues, [pl.id]: e.target.value })}
+                    className="w-24 rounded-lg border border-navy-200 bg-white px-3 py-2 text-xs text-navy-900 outline-none focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10"
+                  />
                 </div>
-                <input
-                  type="text"
-                  placeholder="Plan ID"
-                  value={mapValues[pl.id] ?? ''}
-                  onChange={(e) => setMapValues({ ...mapValues, [pl.id]: e.target.value })}
-                  style={{ width: '90px', border: '1px solid #c5d5e8', borderRadius: '6px', padding: '8px', fontSize: '12px' }}
-                />
-              </div>
-            ))}
-            <button className="btn-primary" disabled={mapSaving || !dirty} onClick={saveMapping} style={{ marginTop: '12px' }}>
-              {mapSaving ? 'Saving...' : dirty ? '💾 Save Plan IDs' : 'No changes'}
+              ))}
+            </div>
+            <button
+              disabled={mapSaving || !dirty}
+              onClick={saveMapping}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border-0 bg-navy-900 py-3.5 text-sm font-semibold text-white shadow-lg shadow-navy-900/20 transition hover:bg-navy-800 active:scale-[0.99] disabled:opacity-50"
+            >
+              <Save size={16} /> {mapSaving ? 'Saving…' : dirty ? 'Save plan IDs' : 'No changes'}
             </button>
           </>
         )}

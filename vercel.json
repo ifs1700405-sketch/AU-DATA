@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/pp-webhook",
+      "destination": "https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/pp-webhook"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
