@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Phone, Users, Mail, Banknote, Save, Loader2 } from 'lucide-react'
+import { Phone, Users, Mail, Banknote, Landmark, Save, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { callApi } from '../services/api'
 import { loadSettings } from '../services/siteSettings'
@@ -20,6 +20,9 @@ const ContactSettingsPanel = () => {
       community_link: s.community_link || '',
       support_email: s.support_email || '',
       a2c_rate_note: s.a2c_rate_note || '',
+      manual_bank_name: s.manual_bank_name || '',
+      manual_account_name: s.manual_account_name || '',
+      manual_account_number: s.manual_account_number || '',
     }))
   }, [])
 
@@ -41,6 +44,24 @@ const ContactSettingsPanel = () => {
         <div className="flex items-center gap-2 py-4 text-xs text-navy-500"><Loader2 size={15} className="animate-spin" /> Loading...</div>
       ) : (
         <div className="space-y-4">
+          <div className="rounded-xl border border-navy-100 bg-white p-3.5">
+            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-navy-500"><Landmark size={13} /> Manual funding account</p>
+            <div className="space-y-3">
+              <div>
+                <label className={label}>Bank name</label>
+                <input className={input} placeholder="e.g. PALMPAY" value={f.manual_bank_name} onChange={(e) => setF({ ...f, manual_bank_name: e.target.value })} />
+              </div>
+              <div>
+                <label className={label}>Account name</label>
+                <input className={input} value={f.manual_account_name} onChange={(e) => setF({ ...f, manual_account_name: e.target.value })} />
+              </div>
+              <div>
+                <label className={label}>Account number</label>
+                <input className={input} type="tel" inputMode="numeric" value={f.manual_account_number} onChange={(e) => setF({ ...f, manual_account_number: e.target.value })} />
+              </div>
+            </div>
+            <p className="mt-2 text-[11px] text-navy-400">Customers see this on Fund wallet → Manual transfer.</p>
+          </div>
           <div>
             <label className={label}><Phone size={13} /> Support WhatsApp number</label>
             <input className={input} type="tel" inputMode="tel" placeholder="08012345678" value={f.support_whatsapp} onChange={(e) => setF({ ...f, support_whatsapp: e.target.value })} />

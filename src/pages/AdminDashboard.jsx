@@ -7,6 +7,7 @@ import ProvidersPanel from './ProvidersPanel'
 import ApiKeysPanel from './ApiKeysPanel'
 import ContactSettingsPanel from './ContactSettingsPanel'
 import BillsPanel from './BillsPanel'
+import PlansPanel from './PlansPanel'
 import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus, ArrowUpDown } from 'lucide-react'
 import { StatusBadge, Empty, Skeleton, money } from '../components/ui'
 
@@ -654,143 +655,9 @@ const AdminDashboard = () => {
             </div>
           </>
         )}
-
         {/* ── DATA PLANS ── */}
-        {activeTab === 'plans' && (
-          <>
-            <div className={`${panel} mb-6`}>
-              <h3 className={`${h3} mb-4 flex items-center gap-2`}><Plus size={16} /> Add new plan</h3>
-              <div className="input-group">
-                <label>Network</label>
-                <select value={newPlan.network} onChange={(e) => setNewPlan({ ...newPlan, network: e.target.value })}>
-                  <option>MTN</option>
-                  <option>Airtel</option>
-                  <option>Glo</option>
-                  <option>9mobile</option>
-                </select>
-              </div>
-              {newPlan.network === 'MTN' && (
-                <div className="input-group">
-                  <label>Plan Type</label>
-                  <select value={newPlan.plan_type} onChange={(e) => setNewPlan({ ...newPlan, plan_type: e.target.value })}>
-                    <option value="SME">SME</option>
-                    <option value="Gifting">Gifting</option>
-                    <option value="Data Share">Data Share</option>
-                  </select>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-x-3">
-                <div className="input-group">
-                  <label>Plan Name</label>
-                  <input type="text" placeholder="e.g. 1GB" value={newPlan.plan_name} onChange={(e) => setNewPlan({ ...newPlan, plan_name: e.target.value })} />
-                </div>
-                <div className="input-group">
-                  <label>Validity</label>
-                  <input type="text" placeholder="e.g. 30 days" value={newPlan.validity} onChange={(e) => setNewPlan({ ...newPlan, validity: e.target.value })} />
-                </div>
-                <div className="input-group">
-                  <label>Cost Price (₦)</label>
-                  <input type="number" placeholder="Your cost" value={newPlan.cost_price} onChange={(e) => setNewPlan({ ...newPlan, cost_price: e.target.value })} />
-                </div>
-                <div className="input-group">
-                  <label>Selling Price (₦)</label>
-                  <input type="number" placeholder="Customer pays" value={newPlan.selling_price} onChange={(e) => setNewPlan({ ...newPlan, selling_price: e.target.value })} />
-                </div>
-              </div>
-
-              <div className="input-group">
-                <label>API Provider for This Plan</label>
-                <select
-                  value={newPlan.selected_provider}
-                  onChange={(e) => setNewPlan({ ...newPlan, selected_provider: e.target.value })}
-                >
-                  <option value="SMEPlug">SMEPlug</option>
-                  {customProviders.filter((p) => p.is_active).map((p) => (
-                    <option key={p.id} value={p.name}>{p.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="input-group">
-                <label>SMEPlug Plan ID</label>
-                <input type="text" placeholder="e.g. 173" value={newPlan.smeplug_plan_id} onChange={(e) => setNewPlan({ ...newPlan, smeplug_plan_id: e.target.value })} />
-              </div>
-
-              <p className={`${muted} mb-4`}>Plan IDs for other providers are set in Providers → Plan IDs.</p>
-
-              <button className="btn-primary" onClick={handleAddPlan}>Add plan</button>
-            </div>
-
-            <h3 className={`${h3} mb-3`}>Existing plans ({plans.length})</h3>
-            <div className="space-y-2">
-              {plans.map((plan) => (
-                <div key={plan.id} className={card}>
-                  {editingPlan?.id !== plan.id ? (
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-navy-900">
-                          {plan.network} — {plan.plan_name} {plan.plan_type ? `(${plan.plan_type})` : ''}
-                        </p>
-                        <p className="text-xs text-navy-500">Cost ₦{plan.cost_price} → Sell ₦{plan.selling_price}</p>
-                        <p className="text-[11px] text-navy-400">
-                          {plan.validity} • {plan.selected_provider || 'SMEPlug'}{plan.smeplug_plan_id ? ` • ID ${plan.smeplug_plan_id}` : ''}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <button
-                          onClick={() => handleTogglePlan(plan.id, plan.is_active)}
-                          className={`rounded-full border-0 px-3 py-1 text-[11px] font-bold ${plan.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}
-                        >
-                          {plan.is_active ? 'Active' : 'Inactive'}
-                        </button>
-                        <div className="flex gap-1.5">
-                          <button onClick={() => setEditingPlan(plan)} className={`${softBtn} flex items-center gap-1`}><Pencil size={12} /> Edit</button>
-                          <button onClick={() => handleDeletePlan(plan.id)} className="grid place-items-center rounded-lg border-0 bg-red-50 px-2.5 text-red-700 transition hover:bg-red-100 active:scale-95"><Trash2 size={14} /></button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <p className="mb-3 text-[13px] font-semibold text-navy-900">Editing: {plan.network} — {plan.plan_name}</p>
-                      <div className="grid grid-cols-2 gap-x-3">
-                        <div className="input-group"><label>Plan Name</label><input type="text" value={editingPlan.plan_name} onChange={(e) => setEditingPlan({ ...editingPlan, plan_name: e.target.value })} /></div>
-                        <div className="input-group"><label>Validity</label><input type="text" value={editingPlan.validity} onChange={(e) => setEditingPlan({ ...editingPlan, validity: e.target.value })} /></div>
-                        <div className="input-group"><label>Cost Price (₦)</label><input type="number" value={editingPlan.cost_price} onChange={(e) => setEditingPlan({ ...editingPlan, cost_price: e.target.value })} /></div>
-                        <div className="input-group"><label>Selling Price (₦)</label><input type="number" value={editingPlan.selling_price} onChange={(e) => setEditingPlan({ ...editingPlan, selling_price: e.target.value })} /></div>
-                      </div>
-
-                      <div className="input-group">
-                        <label>SMEPlug Plan ID</label>
-                        <input type="text" value={editingPlan.smeplug_plan_id || ''} onChange={(e) => setEditingPlan({ ...editingPlan, smeplug_plan_id: e.target.value })} />
-                      </div>
-
-                      <p className={`${muted} mb-4`}>Plan IDs for other providers are set in Providers → Plan IDs.</p>
-
-                      <div className="input-group">
-                        <label>API Provider for This Plan</label>
-                        <select
-                          value={editingPlan.selected_provider || 'SMEPlug'}
-                          onChange={(e) => setEditingPlan({ ...editingPlan, selected_provider: e.target.value })}
-                        >
-                          <option value="SMEPlug">SMEPlug</option>
-                          {customProviders.filter((p) => p.is_active).map((p) => (
-                            <option key={p.id} value={p.name}>{p.name}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="flex gap-2">
-                        <button className="btn-primary flex-1" onClick={() => handleUpdatePlan(editingPlan)}>Save changes</button>
-                        <button onClick={() => setEditingPlan(null)} className="flex-1 rounded-xl border border-navy-200 bg-white py-3.5 text-sm font-semibold text-navy-900 transition hover:bg-navy-50">Cancel</button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
+        {activeTab === 'plans' && <PlansPanel plans={plans} providers={customProviders} onChanged={fetchPlans} />}    
+        
         {/* ── PROVIDERS ── */}
         {activeTab === 'providers' && (
           <>

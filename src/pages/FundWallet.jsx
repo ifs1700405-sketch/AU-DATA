@@ -5,16 +5,18 @@ import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { Landmark, Smartphone, Copy, Clock, TriangleAlert, ShieldCheck, Lock, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react'
 import { PageHeader, PrimaryButton, money } from '../components/ui'
-
-const BANK_DETAILS = {
-  bankName: 'PALMPAY',
-  accountName: 'Sani Ibrahim Funtua',
-  accountNumber: '8169992202',
-}
+import { useSiteSettings } from '../services/siteSettings'
 
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
 
 const FundWallet = () => {
+  const { settings } = useSiteSettings()
+  const BANK_DETAILS = {
+    bankName: settings.manual_bank_name,
+    accountName: settings.manual_account_name,
+    accountNumber: settings.manual_account_number,
+  }
+  
   const navigate = useNavigate()
   const { user, profile, refreshProfile } = useAuth()
   const [amount, setAmount] = useState('')
