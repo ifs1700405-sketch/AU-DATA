@@ -8,7 +8,8 @@ import ApiKeysPanel from './ApiKeysPanel'
 import ContactSettingsPanel from './ContactSettingsPanel'
 import BillsPanel from './BillsPanel'
 import PlansPanel from './PlansPanel'
-import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus, ArrowUpDown } from 'lucide-react'
+import ApiCustomersPanel from './ApiCustomersPanel'
+import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus, ArrowUpDown, Code2 } from 'lucide-react'
 import { StatusBadge, Empty, Skeleton, money } from '../components/ui'
 
 const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
@@ -270,7 +271,8 @@ const AdminDashboard = () => {
 
   const handleRejectFunding = async (txnId) => {
     if (!window.confirm('Reject this funding request?')) return
-    await supabase.from('transactions').update({ status: 'failed' }).eq('id', txnId)
+    const res = await callAdmin('admin_reject_funding', { txn_id: txnId }).catch(() => null)
+    if (!res?.ok) { toast.error(res?.msg || 'Could not reject this request'); fetchPendingFunding(); return }
     toast.success('Funding request rejected')
     fetchPendingFunding()
   }
@@ -396,7 +398,8 @@ const AdminDashboard = () => {
 
   const handleMarkDataSuccess = async (txn) => {
     if (!window.confirm(`Mark this data order as successful for ${txn.profiles?.full_name}?`)) return
-    await supabase.from('transactions').update({ status: 'success' }).eq('id', txn.id)
+    const res = await callAdmin('admin_mark_success', { txn_id: txn.id }).catch(() => null)
+    if (!res?.ok) { toast.error(res?.msg || 'Could not mark this order'); fetchPendingDataOrders(); return }
     toast.success('Transaction marked as successful!')
     fetchPendingDataOrders()
     fetchStats()
@@ -433,6 +436,7 @@ const AdminDashboard = () => {
     { id: 'users', label: 'Users', icon: Users },
     { id: 'plans', label: 'Data Plans', icon: Wifi },
     { id: 'providers', label: 'Providers', icon: Plug },
+    { id: 'apiusers', label: 'API customers', icon: Code2 },
     { id: 'settings', label: 'Settings', icon: Settings },
   ]
 
@@ -684,7 +688,7 @@ const AdminDashboard = () => {
             </div>
           </>
         )}
-
+        {activeTab === 'apiusers' && <ApiCustomersPanel />}
         {/* ── SETTINGS ── */}
         {activeTab === 'settings' && (
           <div className="space-y-4">

@@ -5,6 +5,10 @@
       "destination": "https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/pp-webhook"
     },
     {
+      "source": "/api/v1/:path*",
+      "destination": "https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api/v1/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

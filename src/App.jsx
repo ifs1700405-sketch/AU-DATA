@@ -20,6 +20,7 @@ import TransactionDetails from './pages/TransactionDetails'
 import CableTV from './pages/CableTV'
 import Electricity from './pages/Electricity'
 import AirtimeToCash from './pages/AirtimeToCash'
+import DeveloperAPI from './pages/DeveloperAPI'
 
 function App() {
   return (
@@ -43,6 +44,7 @@ function App() {
           <Route path="/pin-confirmation" element={<PinConfirmation />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/support" element={<SupportCenter />} />
+          <Route path="/developer-api" element={<DeveloperAPI />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/transaction-result" element={<TransactionResult />} />

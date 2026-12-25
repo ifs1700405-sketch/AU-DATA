@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { LogOut, Mail, Phone, History, LifeBuoy, ChevronRight } from 'lucide-react'
+import { LogOut, Mail, Phone, History, LifeBuoy, ChevronRight, Code2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { PageHeader } from '../components/ui'
 import BottomNav from '../components/BottomNav'
@@ -15,7 +15,7 @@ const Profile = () => {
 
   const links = [
     { icon: History, label: 'Transaction history', path: '/transactions' },
-    { icon: LifeBuoy, label: 'Support center', path: '/support' },
+    { icon: Code2, label: 'Developer API', path: '/developer-api' },
   ]
 
   return (

@@ -226,6 +226,7 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
       cost_price: cost,
       selling_price: sell,
       smeplug_plan_id: (e.smeplug_plan_id || '').toString().trim() || null,
+      api_price: e.api_price === '' || e.api_price == null ? null : parseFloat(e.api_price),      
       selected_provider: e.selected_provider || 'SMEPlug',
       is_active: !!e.is_active,
     }).eq('id', e.id)
@@ -248,6 +249,7 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
       selling_price: p.selling_price,
       smeplug_plan_id: p.smeplug_plan_id,
       amsdata_plan_id: p.amsdata_plan_id,
+      api_price: p.api_price,
       selected_provider: p.selected_provider,
       is_active: false,
       sort_order: nextSort(p.network),
@@ -422,7 +424,7 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
                           {p.plan_type && <span className="ml-1.5 rounded-md bg-navy-100 px-1.5 py-0.5 text-[10px] font-bold text-navy-700">{p.plan_type}</span>}
                         </p>
                         <p className="mt-0.5 text-xs text-navy-500">
-                          Cost {money(p.cost_price)} → Sell {money(p.selling_price)}{' '}
+                          Cost {money(p.cost_price)} → Sell {money(p.selling_price)}{p.api_price != null ? ` · API ${money(p.api_price)}` : ''}{' '}
                           <span className={`font-bold ${pr > 0 ? 'text-emerald-700' : 'text-red-700'}`}>
                             ({pr >= 0 ? '+' : '-'}{money(Math.abs(pr))})
                           </span>
@@ -477,6 +479,7 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
                       <div className="input-group"><label>Validity</label><input type="text" value={editing.validity || ''} onChange={(e) => setEditing({ ...editing, validity: e.target.value })} /></div>
                       <div className="input-group"><label>Cost price (₦)</label><input type="number" value={editing.cost_price} onChange={(e) => setEditing({ ...editing, cost_price: e.target.value })} /></div>
                       <div className="input-group"><label>Selling price (₦)</label><input type="number" value={editing.selling_price} onChange={(e) => setEditing({ ...editing, selling_price: e.target.value })} /></div>
+                      <div className="input-group"><label>API price (₦)</label><input type="number" placeholder="Same as selling" value={editing.api_price ?? ''} onChange={(e) => setEditing({ ...editing, api_price: e.target.value })} /></div>
                     </div>
                     <div className="input-group">
                       <label>Provider for this plan</label>
