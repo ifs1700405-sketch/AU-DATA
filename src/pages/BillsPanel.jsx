@@ -22,6 +22,44 @@ const CONFIG_TEMPLATE = {
   electricity_buy: { url: '', body: { meter: '{meter}', disco: '{disco_id}', meter_type: '{meter_type}', amount: '{amount}', phone: '{phone}', reference: '{reference}' }, status_path: 'Status', token_path: '', success_values: 'successful,success', pending_values: 'pending,processing', failed_values: 'failed,fail' },
 }
 
+// Ridamsub starting setup
+const RIDAMSUB_TEMPLATE = {
+  "auth_header": "Authorization",
+  "auth_prefix": "Token ",
+  "meter_type_ids": { "prepaid": "1", "postpaid": "2" },
+  "cable_service_ids": { "DSTV": "2", "GOTV": "1", "StarTimes": "3" },
+  "disco_ids": {
+    "Ikeja Electric": "1",
+    "Eko Electric": "2",
+    "Abuja Electric": "3",
+    "Kano Electric": "4",
+    "Enugu Electric": "5",
+    "Port Harcourt Electric": "6",
+    "Ibadan Electric": "7",
+    "Kaduna Electric": "8",
+    "Jos Electric": "9",
+    "Yola Electric": "11",
+    "Benin Electric": "10"
+  },
+  "cable_validate": { "url": "", "method": "GET", "query": {}, "name_path": "" },
+  "cable_buy": { "url": "", "body": {}, "status_path": "Status" },
+  "electricity_validate": { "url": "", "method": "GET", "query": {}, "name_path": "" },
+  "electricity_buy": {
+    "url": "https://ridamsub.com/api/billpayment/",
+    "body": {
+      "disco_name": "{disco_id}",
+      "amount": "{amount}",
+      "meter_number": "{meter}",
+      "MeterType": "{meter_type_id}"
+    },
+    "status_path": "Status",
+    "token_path": "",
+    "success_values": "successful,success",
+    "pending_values": "pending,processing",
+    "failed_values": "failed,fail"
+  }
+}
+
 const BillsPanel = () => {
   const [s, setS] = useState(null)
   const [fee, setFee] = useState('')
@@ -159,7 +197,7 @@ const BillsPanel = () => {
           onChange={(e) => setCfg(e.target.value)}
         />
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => { if (!cfg || window.confirm('Replace what is in the box with the empty template?')) setCfg(JSON.stringify(CONFIG_TEMPLATE, null, 2)) }} className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-900">Start from template</button>
+          <button type="button" onClick={() => { if (!cfg || window.confirm('Replace what is in the box with the empty template?')) setCfg(JSON.stringify(RIDAMSUB_TEMPLATE, null, 2)) }} className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-900">Start from template</button>
           <button type="button" onClick={saveCfg} disabled={busy === 'cfg' || !cfg} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border-0 bg-navy-900 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy === 'cfg' ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Save vendor setup</button>
         </div>
       </div>
