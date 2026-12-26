@@ -23,6 +23,7 @@ const DeveloperAPI = () => {
   const [info, setInfo] = useState(null)
   const [newKey, setNewKey] = useState('')
   const [busy, setBusy] = useState(false)
+  const [net, setNet] = useState('All')
 
   const load = async () => setInfo(await callApi('api_info').catch(() => ({ enabled: false })))
   useEffect(() => { load() }, [])
@@ -114,6 +115,33 @@ Authorization: Token YOUR_KEY
               <p className="mt-4 text-[13px] font-semibold text-navy-900">5. Check an order</p>
               <Code>{`GET ${BASE}/order?reference=YOUR-UNIQUE-ID-123
 Authorization: Token YOUR_KEY`}</Code>
+            </Card>
+
+            <Card>
+              <p className="text-[15px] font-bold text-navy-900">Price list</p>
+              <p className="mt-1 text-[12px] text-navy-500">The plan <b>id</b> goes in your <b>/data</b> request. Tap an id to copy it. Prices are what you pay.</p>
+              <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
+                {['All', ...Array.from(new Set((info.plans || []).map((p) => p.network)))].map((n) => (
+                  <button key={n} onClick={() => setNet(n)}
+                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${net === n ? 'border-navy-900 bg-navy-900 text-white' : 'border-navy-200 bg-white text-navy-700'}`}>{n}</button>
+                ))}
+              </div>
+              {(info.plans || []).length === 0 ? (
+                <p className="mt-3 text-[12px] text-navy-400">No plans are available right now.</p>
+              ) : (
+                <div className="mt-3 divide-y divide-navy-100">
+                  {(info.plans || []).filter((p) => net === 'All' || p.network === net).map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-navy-900">{p.network} {p.name}{p.type ? <span className="ml-1.5 rounded-md bg-navy-100 px-1.5 py-0.5 text-[10px] font-bold text-navy-700">{p.type}</span> : null}</p>
+                        <p className="text-[11px] text-navy-500">{p.validity}</p>
+                        <button onClick={() => copy(p.id)} className="mt-0.5 max-w-full truncate border-0 bg-transparent p-0 font-mono text-[10px] text-navy-400 underline">{p.id}</button>
+                      </div>
+                      <p className="shrink-0 text-[13px] font-bold text-navy-900">₦{Number(p.price).toLocaleString()}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Card>
 
             <Card>
