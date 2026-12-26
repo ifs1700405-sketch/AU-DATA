@@ -93,13 +93,13 @@ Authorization: Token YOUR_KEY`}</Code>
               <p className="mt-4 text-[13px] font-semibold text-navy-900">2. See plans and prices</p>
               <Code>{`GET ${BASE}/plans?network=MTN
 Authorization: Token YOUR_KEY`}</Code>
-              <p className="mt-1 text-[11px] text-navy-400">Each plan has an <b>id</b> and the <b>price</b> you pay.</p>
+              <p className="mt-1 text-[11px] text-navy-400">Each plan has a <b>plan_id</b> (a number) and the <b>price</b> you pay.</p>
 
               <p className="mt-4 text-[13px] font-semibold text-navy-900">3. Buy data</p>
               <Code>{`POST ${BASE}/data
 Authorization: Token YOUR_KEY
 
-{ "plan_id": "PLAN_ID",
+{ "plan_id": 1,
   "phone": "08012345678",
   "reference": "YOUR-UNIQUE-ID-123" }`}</Code>
 
@@ -119,7 +119,7 @@ Authorization: Token YOUR_KEY`}</Code>
 
             <Card>
               <p className="text-[15px] font-bold text-navy-900">Price list</p>
-              <p className="mt-1 text-[12px] text-navy-500">The plan <b>id</b> goes in your <b>/data</b> request. Tap an id to copy it. Prices are what you pay.</p>
+              <p className="mt-1 text-[12px] text-navy-500">Use the <b>Plan ID</b> number as <b>plan_id</b> in your <b>/data</b> request. Prices are what you pay.</p>
               <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
                 {['All', ...Array.from(new Set((info.plans || []).map((p) => p.network)))].map((n) => (
                   <button key={n} onClick={() => setNet(n)}
@@ -131,11 +131,11 @@ Authorization: Token YOUR_KEY`}</Code>
               ) : (
                 <div className="mt-3 divide-y divide-navy-100">
                   {(info.plans || []).filter((p) => net === 'All' || p.network === net).map((p) => (
-                    <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div key={p.plan_id} className="flex items-center justify-between gap-3 py-2.5">
                       <div className="min-w-0">
                         <p className="text-[13px] font-semibold text-navy-900">{p.network} {p.name}{p.type ? <span className="ml-1.5 rounded-md bg-navy-100 px-1.5 py-0.5 text-[10px] font-bold text-navy-700">{p.type}</span> : null}</p>
                         <p className="text-[11px] text-navy-500">{p.validity}</p>
-                        <button onClick={() => copy(p.id)} className="mt-0.5 max-w-full truncate border-0 bg-transparent p-0 font-mono text-[10px] text-navy-400 underline">{p.id}</button>
+                        <button onClick={() => copy(String(p.plan_id))} className="mt-1 rounded-md border-0 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">Plan ID: {p.plan_id}</button>
                       </div>
                       <p className="shrink-0 text-[13px] font-bold text-navy-900">₦{Number(p.price).toLocaleString()}</p>
                     </div>

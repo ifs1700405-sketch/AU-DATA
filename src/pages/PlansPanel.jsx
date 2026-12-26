@@ -226,7 +226,7 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
       cost_price: cost,
       selling_price: sell,
       smeplug_plan_id: (e.smeplug_plan_id || '').toString().trim() || null,
-      api_price: e.api_price === '' || e.api_price == null ? null : parseFloat(e.api_price),      
+      api_price: e.api_price === '' || e.api_price == null ? null : parseFloat(e.api_price),
       selected_provider: e.selected_provider || 'SMEPlug',
       is_active: !!e.is_active,
     }).eq('id', e.id)
@@ -265,6 +265,26 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
     const { error } = await supabase.from('data_plans').delete().eq('id', p.id)
     if (error) { toast.error('Could not delete plan'); return }
     toast.success('Plan deleted')
+    onChanged()
+  }
+
+  // Set the API price of every plan on screen in one go: your cost + a fixed profit (or clear them)
+  const bulkApiPrice = async (clear) => {
+    if (!shown.length) return
+    let extra = 0
+    if (!clear) {
+      const v = window.prompt(`API price for the ${shown.length} plan(s) shown = your cost + how many Naira profit?\n(example: 20)`, '20')
+      if (v === null) return
+      extra = Number(v)
+      if (!Number.isFinite(extra) || extra < 0) { toast.error('Enter a number like 20'); return }
+    } else if (!window.confirm(`Remove the API price from the ${shown.length} plan(s) shown? They will use the normal selling price.`)) return
+    setBusy(true)
+    const results = await Promise.all(
+      shown.map((p) => supabase.from('data_plans').update({ api_price: clear ? null : Math.round((Number(p.cost_price) + extra) * 100) / 100 }).eq('id', p.id))
+    )
+    setBusy(false)
+    if (results.some((r) => r.error)) { toast.error('Some plans could not be updated'); return }
+    toast.success(clear ? 'API prices cleared' : 'API prices set')
     onChanged()
   }
 
@@ -392,6 +412,14 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
         </div>
       </div>
 
+      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-navy-50 px-3 py-2.5">
+        <p className="text-[11px] font-semibold text-navy-700">API price (resellers)</p>
+        <div className="flex gap-1.5">
+          <button disabled={busy} className={softBtn} onClick={() => bulkApiPrice(false)}>Set for shown</button>
+          <button disabled={busy} className={softBtn} onClick={() => bulkApiPrice(true)}>Clear</button>
+        </div>
+      </div>
+
       {/* List */}
       {shown.length === 0 ? (
         <Empty title="No plans found" text="Change the filters or add a new plan" />
@@ -422,6 +450,7 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
                         <p className="text-[13px] font-semibold text-navy-900">
                           {p.network} · {p.plan_name}
                           {p.plan_type && <span className="ml-1.5 rounded-md bg-navy-100 px-1.5 py-0.5 text-[10px] font-bold text-navy-700">{p.plan_type}</span>}
+                          {p.api_code != null && <span className="ml-1.5 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Plan ID: {p.api_code}</span>}
                         </p>
                         <p className="mt-0.5 text-xs text-navy-500">
                           Cost {money(p.cost_price)} → Sell {money(p.selling_price)}{p.api_price != null ? ` · API ${money(p.api_price)}` : ''}{' '}
