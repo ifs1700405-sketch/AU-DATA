@@ -6,17 +6,17 @@
 @theme {
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
 
-  --color-navy-50: #FDF2F8;
-  --color-navy-100: #FCE7F3;
-  --color-navy-200: #FBCFE8;
-  --color-navy-300: #F9A8D4;
-  --color-navy-400: #F472B6;
-  --color-navy-500: #EC4899;
-  --color-navy-600: #DB2777;
-  --color-navy-700: #BE185D;
-  --color-navy-800: #9D174D;
-  --color-navy-900: #831843;
-  --color-navy-950: #500724;
+  --color-navy-50: #ECFDF5;
+  --color-navy-100: #D1FAE5;
+  --color-navy-200: #A7F3D0;
+  --color-navy-300: #6EE7B7;
+  --color-navy-400: #34D399;
+  --color-navy-500: #10B981;
+  --color-navy-600: #059669;
+  --color-navy-700: #047857;
+  --color-navy-800: #065F46;
+  --color-navy-900: #064E3B;
+  --color-navy-950: #022C22;
 }
 
 /* Base styles */
