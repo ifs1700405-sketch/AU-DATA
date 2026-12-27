@@ -1,4 +1,4 @@
-const PAYSTACK_EDGE_URL = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/hyper-processor'
+const PAYSTACK_EDGE_URL = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/hyper-processor'
 const SUPABASE_KEY = 'sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9'
 
 const callPaystack = async (action, data) => {

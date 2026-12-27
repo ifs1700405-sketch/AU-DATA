@@ -42,7 +42,7 @@ const Dashboard = () => {
     try {
       const { data: { session } } = await supabase.auth.getSession()
 
-      const response = await fetch('https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api', {
+      const response = await fetch('https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

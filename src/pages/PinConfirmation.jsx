@@ -10,7 +10,7 @@ import { PageHeader, PrimaryButton, money } from '../components/ui'
 
 const formatPhone = (phone) => toInternational(phone)
 
-const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
+const SIF_API = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api'
 const SUPABASE_KEY = 'sb_publishable_3nZT4s2nMhNJZ5a2aXh-YA_qL3d-hk9'
 
 const callAPI = async (action, data) => {

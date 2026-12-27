@@ -3,7 +3,7 @@ import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { Plus, Pencil, Power, Repeat, KeyRound, ChevronDown, ChevronUp, Save, TriangleAlert } from 'lucide-react'
 
-const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
+const SIF_API = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api'
 
 // API keys are saved through the server function, never read or written from the browser
 const callAdmin = async (action, data) => {

@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 
-const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
+const SIF_API = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api'
 
 // Calls the SIF server function as the logged-in user
 export const callApi = async (action, data) => {

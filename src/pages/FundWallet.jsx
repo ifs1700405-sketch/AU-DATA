@@ -7,7 +7,7 @@ import { Landmark, Smartphone, Copy, Clock, TriangleAlert, ShieldCheck, Lock, Lo
 import { PageHeader, PrimaryButton, money } from '../components/ui'
 import { useSiteSettings } from '../services/siteSettings'
 
-const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
+const SIF_API = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api'
 
 const FundWallet = () => {
   const { settings } = useSiteSettings()

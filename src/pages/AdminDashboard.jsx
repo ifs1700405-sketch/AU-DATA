@@ -12,7 +12,7 @@ import ApiCustomersPanel from './ApiCustomersPanel'
 import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus, ArrowUpDown, Code2 } from 'lucide-react'
 import { StatusBadge, Empty, Skeleton, money } from '../components/ui'
 
-const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
+const SIF_API = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api'
 const callAdmin = async (action, data) => {
   const { data: { session } } = await supabase.auth.getSession()
   const res = await fetch(SIF_API, {
