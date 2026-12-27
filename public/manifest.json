@@ -1,7 +1,7 @@
 {
-  "name": "SIF - Smart Instant Flexible",
-  "short_name": "SIF",
-  "description": "Buy data and airtime",
+  "name": "A.U - Data Sub",
+  "short_name": "A.U.",
+  "description": "Buy data, airtime and utility",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d2246",

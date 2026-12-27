@@ -11,7 +11,7 @@ const SupportCenter = () => {
   // Phone number, group link and email are edited in Admin → Settings → Contact & support
   const options = [
     {
-      href: whatsappLink(settings.support_whatsapp, 'Hi SIF Support, I need help with...'),
+      href: whatsappLink(settings.support_whatsapp, 'Hi Support, I need help with...'),
       icon: MessageCircle,
       tone: 'bg-emerald-50 text-emerald-600',
       title: 'Direct WhatsApp chat',
@@ -23,8 +23,8 @@ const SupportCenter = () => {
       href: settings.community_link,
       icon: Users,
       tone: 'bg-navy-50 text-navy-700',
-      title: 'Join SIF community',
-      text: 'Join our WhatsApp community for updates, tips and to connect with other SIF users.',
+      title: 'Join our community',
+      text: 'Join our WhatsApp community for updates, tips and to connect with other users.',
       note: 'Active community',
       noteTone: 'text-navy-500',
     },

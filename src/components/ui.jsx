@@ -114,7 +114,7 @@ export const PageLoader = ({ text = 'Loading...' }) => (
       <div className="relative mb-5">
         <span className="absolute inset-0 animate-ping rounded-3xl bg-navy-900/10" />
         <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-navy-900 text-lg font-extrabold tracking-widest text-white shadow-lg shadow-navy-900/20">
-          SIF
+          A.U.
         </div>
       </div>
       <p className="text-xs font-medium text-navy-500">{text}</p>

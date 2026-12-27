@@ -5,7 +5,7 @@ export const AuthLayout = ({ title, subtitle, children, footer }) => (
   <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col bg-white px-6 pb-8 pt-12">
     <div className="mb-8 flex flex-col items-center text-center">
       <div className="mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-navy-900 text-xl font-extrabold tracking-widest text-white shadow-lg shadow-navy-900/25">
-        SIF
+        A.U.
       </div>
       <h1 className="text-2xl font-extrabold tracking-tight text-navy-900">{title}</h1>
       {subtitle && <p className="mt-1.5 text-sm text-navy-500">{subtitle}</p>}

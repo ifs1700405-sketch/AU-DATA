@@ -33,7 +33,7 @@ const PinConfirmation = () => {
   const [pin, setPin] = useState(['', '', '', ''])
   const [loading, setLoading] = useState(false)
   const [isSettingPin, setIsSettingPin] = useState(!profile?.pin)
-  const [transactionReference] = useState(`SIF-${Date.now()}-${user.id.slice(0, 8)}`)
+  const [transactionReference] = useState(`AU-${Date.now()}-${user.id.slice(0, 8)}`)
   const [isProcessing, setIsProcessing] = useState(false)
 
   const transactionData = location.state

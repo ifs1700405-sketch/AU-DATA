@@ -37,7 +37,7 @@ const Login = () => {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Log in to continue to SIF"
+      subtitle="Log in to continue"
       footer={<>Don't have an account? <Link to="/register" className="font-semibold text-navy-900 no-underline">Register</Link></>}
     >
       <form onSubmit={(e) => { e.preventDefault(); handleLogin() }}>

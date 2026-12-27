@@ -59,7 +59,7 @@ const ApiCustomersPanel = () => {
     <>
       <div className={`${panel} mb-4`}>
         <p className="mb-1 flex items-center gap-2 text-sm font-bold text-navy-900"><Plus size={16} /> Give someone API access</p>
-        <p className={`${muted} mb-3`}>They must already have a SIF account. After this, they make their own key in the app: Profile → Developer API.</p>
+        <p className={`${muted} mb-3`}>They must already have an account. After this, they make their own key in the app: Profile → Developer API.</p>
         <div className="input-group">
           <label>Their account email</label>
           <input type="email" placeholder="customer@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />

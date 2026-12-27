@@ -454,7 +454,7 @@ const AdminDashboard = () => {
       <div className="mx-auto min-h-screen w-full max-w-3xl bg-white">
         <div className="bg-navy-900 px-5 pb-8 pt-6">
           <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center rounded-xl bg-white/15 text-sm font-extrabold tracking-widest text-white">SIF</div>
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-white/15 text-sm font-extrabold tracking-widest text-white">A.U.</div>
             <div className="space-y-2">
               <div className="h-3.5 w-32 animate-pulse rounded-full bg-white/20" />
               <div className="h-2.5 w-20 animate-pulse rounded-full bg-white/10" />
@@ -481,7 +481,7 @@ const AdminDashboard = () => {
       <header className="flex items-center justify-between bg-navy-900 px-5 py-4">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-wider text-navy-300">Admin panel</p>
-          <h2 className="text-lg font-bold text-white">SIF Dashboard</h2>
+          <h2 className="text-lg font-bold text-white">A.U. Data Dashboard</h2>
         </div>
         <div className="flex gap-2">
           <button onClick={() => navigate('/dashboard')} className="flex items-center gap-1.5 rounded-lg border-0 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20">

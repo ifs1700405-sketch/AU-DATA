@@ -16,7 +16,7 @@ const Splash = () => {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-linear-to-b from-navy-900 to-navy-950 text-white">
       <div className="mb-6 grid h-24 w-24 place-items-center rounded-3xl bg-white text-3xl font-extrabold tracking-widest text-navy-900 shadow-2xl shadow-black/30">
-        SIF
+        A.U.
       </div>
       <h1 className="text-2xl font-extrabold tracking-tight">Smart Instant Flexible</h1>
       <p className="mt-2 text-sm tracking-widest text-navy-300">Airtime &amp; data, instantly</p>
@@ -31,7 +31,7 @@ const Splash = () => {
         ))}
       </div>
 
-      <p className="absolute bottom-10 text-xs tracking-wider text-navy-400">Powered by SIF</p>
+      <p className="absolute bottom-10 text-xs tracking-wider text-navy-400">Powered by A.U.Data</p>
     </div>
   )
 }

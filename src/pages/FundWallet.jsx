@@ -207,7 +207,7 @@ const FundWallet = () => {
       return
     }
     setLoading(true)
-    const reference = `SIF-TRF-${Date.now()}-${user.id.slice(0, 8)}`
+    const reference = `AU-TRF-${Date.now()}-${user.id.slice(0, 8)}`
     await supabase.from('transactions').insert({
       user_id: user.id,
       type: 'wallet_funding',

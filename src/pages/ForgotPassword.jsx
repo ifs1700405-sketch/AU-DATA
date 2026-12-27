@@ -19,7 +19,7 @@ const ForgotPassword = () => {
 
     setLoading(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://sifundata.vercel.app/reset-password',
+      redirectTo: 'https://audatasub.vercel.app//reset-password',
     })
 
     if (error) {

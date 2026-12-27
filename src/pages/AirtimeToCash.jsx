@@ -8,13 +8,13 @@ const steps = [
   { icon: MessageCircle, title: 'Contact the admin', text: 'Tap the WhatsApp button below and tell us your network and how much airtime you want to convert.' },
   { icon: Smartphone, title: 'Get the number and rate', text: 'We reply with the number to send your airtime to, and the exact amount you will receive.' },
   { icon: Send, title: 'Send the airtime', text: 'Transfer the airtime to that number and send us a screenshot of the confirmation.' },
-  { icon: Wallet, title: 'Receive your cash', text: 'Once we confirm the airtime, we pay you in cash to your bank account or your SIF wallet.' },
+  { icon: Wallet, title: 'Receive your cash', text: 'Once we confirm the airtime, we pay you in cash to your bank account or your A.U. Data wallet.' },
 ]
 
 const AirtimeToCash = () => {
   const navigate = useNavigate()
   const { settings } = useSiteSettings()
-  const link = whatsappLink(settings.support_whatsapp, 'Hi SIF, I want to convert airtime to cash.')
+  const link = whatsappLink(settings.support_whatsapp, 'Hi AU Data Sub, I want to convert airtime to cash.')
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-36">

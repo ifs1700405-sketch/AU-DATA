@@ -48,12 +48,12 @@ const DeveloperAPI = () => {
         ) : !info.enabled ? (
           <Card>
             <div className="mb-3 grid h-11 w-11 place-items-center rounded-full bg-navy-50 text-navy-700"><KeyRound size={20} /></div>
-            <p className="text-[15px] font-bold text-navy-900">Connect your own app to SIF</p>
+            <p className="text-[15px] font-bold text-navy-900">Connect your own app to us</p>
             <p className="mt-1 text-[13px] leading-relaxed text-navy-500">
-              Resell data and airtime from your own website or app, using your SIF wallet. API access is switched on by our team. Message us and we will set you up.
+              Resell data and airtime from your own website or app, using your wallet. API access is switched on by our team. Message us and we will set you up.
             </p>
             <a
-              href={whatsappLink(settings.support_whatsapp, 'Hi SIF, I want API access for my account.')}
+              href={whatsappLink(settings.support_whatsapp, 'Hi A.U. Data Sub, I want API access for my account.')}
               target="_blank" rel="noreferrer"
               className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white no-underline"
             ><MessageCircle size={16} /> Request API access</a>
