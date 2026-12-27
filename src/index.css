@@ -1,24 +1,25 @@
-@layer theme, base, components, utilities;
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+
+@import "tailwindcss";
 
 @theme {
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --color-navy-50: #FFFBEB;
-  --color-navy-100: #FEF3C7;
-  --color-navy-200: #FDE68A;
-  --color-navy-300: #FCD34D;
-  --color-navy-400: #FBBF24;
-  --color-navy-500: #DFAF37;
-  --color-navy-600: #C9971A;
-  --color-navy-700: #A87912;
-  --color-navy-800: #805B10;
-  --color-navy-900: #61430D;
-  --color-navy-950: #3D2908;
+  
+  --color-navy-50: #F0F7F8;
+  --color-navy-100: #DCEBED;
+  --color-navy-200: #B9D7DA;
+  --color-navy-300: #8CBCC1;
+  --color-navy-400: #5B9BA3;
+  --color-navy-500: #367D87;
+  --color-navy-600: #28646E;
+  --color-navy-700: #20515B;
+  --color-navy-800: #19414A;
+  --color-navy-900: #123047;
+  --color-navy-950: #0A202F;
 }
 
-/* The old reset lives in the base layer so Tailwind utilities can override it */
+/* Base styles */
 @layer base {
   * {
     margin: 0;
@@ -173,6 +174,17 @@ body {
   font-weight: 500;
 }
 
-.badge-success { background: #e6f5ee; color: var(--success); }
-.badge-pending { background: #fff5e0; color: var(--warning); }
-.badge-failed  { background: #fdecea; color: var(--danger); }
+.badge-success {
+  background: #e6f5ee;
+  color: var(--success);
+}
+
+.badge-pending {
+  background: #fff5e0;
+  color: var(--warning);
+}
+
+.badge-failed {
+  background: #fdecea;
+  color: var(--danger);
+}
