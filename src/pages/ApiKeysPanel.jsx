@@ -3,7 +3,7 @@ import { KeyRound, Save, Eye, EyeOff, CheckCircle2, TriangleAlert, Loader2 } fro
 import toast from 'react-hot-toast'
 import { supabase } from '../services/supabase'
 
-const SIF_API = 'https://yxevjqjbiyrvteimrbrz.supabase.co/functions/v1/sif-api'
+const SIF_API = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api'
 
 // Keys go to the server function only. The browser never receives a saved key, just its last 4 characters.
 const callAdmin = async (action, data) => {
