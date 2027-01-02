@@ -12,7 +12,7 @@ const statusStyles = {
   failed: { ring: 'bg-red-50 text-red-600', pill: 'bg-red-50 text-red-700', label: 'Failed', Icon: XCircle },
 }
 
-const typeLabels = { airtime: 'Airtime', data: 'Data', cable: 'Cable TV', electricity: 'Electricity', wallet_funding: 'Wallet Funding' }
+const typeLabels = { airtime: 'Airtime', data: 'Data', cable: 'Cable TV', electricity: 'Electricity', wallet_funding: 'Wallet Funding', adjustment: 'Wallet adjustment' }
 
 const TransactionDetails = () => {
   const navigate = useNavigate()
@@ -45,7 +45,7 @@ const TransactionDetails = () => {
   }
 
   const st = statusStyles[txn?.status] || statusStyles.pending
-  const isFunding = txn?.type === 'wallet_funding'
+  const isFunding = txn?.type === 'wallet_funding' || (txn?.type === 'adjustment' && txn?.meta?.direction === 'credit')
   const Icon = st.Icon
 
   const rows = txn ? [

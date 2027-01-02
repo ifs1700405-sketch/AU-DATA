@@ -85,7 +85,7 @@ const Transactions = () => {
             <div className="space-y-2.5">
               {transactions.map((txn) => {
                 const Icon = typeIcon[txn.type] || Wallet
-                const credit = txn.type === 'wallet_funding'
+                const credit = txn.type === 'wallet_funding' || (txn.type === 'adjustment' && txn.meta?.direction === 'credit')
                 return (
                   <button
                     key={txn.id}

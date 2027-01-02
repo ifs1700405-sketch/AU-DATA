@@ -56,7 +56,13 @@ export const AuthProvider = ({ children }) => {
       logout,
       refreshProfile
     }}>
-      {loading ? <PageLoader /> : children}
+      {loading ? <PageLoader /> : profile && profile.is_active === false ? (
+        <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col items-center justify-center px-6 text-center">
+          <h1 className="mb-2 text-xl font-bold text-navy-900">Account deactivated</h1>
+          <p className="mb-6 text-sm text-navy-500">Your account has been switched off. Please contact support to have it activated again.</p>
+          <button type="button" onClick={logout} className="btn-primary w-full">Log out</button>
+        </div>
+      ) : children}
     </AuthContext.Provider>
   )
 }

@@ -1,19 +1,17 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Gift, Radio, Signal, Smartphone, Check, Loader2 } from 'lucide-react'
+import { Smartphone, Check } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { normalizePhone, isValidPhone } from '../utils/phone'
+import { typesFor } from '../services/dataTypes'
+
 import {
   PageHeader, SectionLabel, NetworkPicker, SummaryRow, PrimaryButton, WalletStrip, Skeleton, money,
 } from '../components/ui'
 
-const mtnTypes = [
-  { id: 'SME', label: 'SME', icon: Signal, desc: 'Cheapest rates' },
-  { id: 'Gifting', label: 'Gifting', icon: Gift, desc: 'MTN gifting' },
-  { id: 'Data Share', label: 'Data Share', icon: Radio, desc: 'Share from SIM' },
-]
+
 
 const BuyData = () => {
   const navigate = useNavigate()
@@ -23,9 +21,9 @@ const BuyData = () => {
   const [form, setForm] = useState({ network: '', mtnType: '', phone: '', plan: null })
 
   useEffect(() => {
-    if (form.network === 'MTN' && form.mtnType) {
-      fetchPlans(form.network, form.mtnType)
-    } else if (form.network && form.network !== 'MTN') {
+    if (typesFor(form.network).length > 0) {
+      if (form.mtnType) fetchPlans(form.network, form.mtnType)
+    } else if (form.network) {
       fetchPlans(form.network, null)
     }
   }, [form.network, form.mtnType])
@@ -57,7 +55,7 @@ const BuyData = () => {
 
   const handleBuy = () => {
     if (!form.network) { toast.error('Please select a network'); return }
-    if (form.network === 'MTN' && !form.mtnType) { toast.error('Please select data type'); return }
+    if (typesFor(form.network).length > 0 && !form.mtnType) { toast.error('Please select data type'); return }
     if (!isValidPhone(form.phone)) { toast.error('Enter a valid phone number'); return }
     if (!form.plan) { toast.error('Please select a data plan'); return }
     if (parseFloat(profile?.wallet_balance) < parseFloat(form.plan.selling_price)) {
@@ -76,7 +74,8 @@ const BuyData = () => {
     })
   }
 
-  const showPlans = (form.network && form.network !== 'MTN') || (form.network === 'MTN' && form.mtnType)
+  const networkTypes = typesFor(form.network)
+  const showPlans = form.network && (networkTypes.length === 0 || form.mtnType)
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[420px] bg-white pb-8">
@@ -90,11 +89,11 @@ const BuyData = () => {
           <NetworkPicker value={form.network} onChange={handleNetworkSelect} />
         </div>
 
-        {form.network === 'MTN' && (
+        {networkTypes.length > 0 && (
           <div className="mb-5">
             <SectionLabel>Select data type</SectionLabel>
             <div className="grid grid-cols-3 gap-2">
-              {mtnTypes.map((type) => {
+              {networkTypes.map((type) => {
                 const active = form.mtnType === type.id
                 const Icon = type.icon
                 return (

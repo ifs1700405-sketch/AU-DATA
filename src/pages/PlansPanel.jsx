@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import { Plus, Search, Pencil, Trash2, Copy, EyeOff, X, ChevronDown, ChevronUp, GripVertical } from 'lucide-react'
 import { supabase } from '../services/supabase'
 import { Empty, money } from '../components/ui'
+import { typesFor } from '../services/dataTypes'
 
 const NETWORKS = ['MTN', 'Airtel', 'Glo', '9mobile']
 
@@ -193,7 +194,7 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
     setBusy(true)
     const { error } = await supabase.from('data_plans').insert({
       network: newPlan.network,
-      plan_type: newPlan.network === 'MTN' ? newPlan.plan_type : null,
+      plan_type: typesFor(newPlan.network).length ? newPlan.plan_type : null,
       plan_name: newPlan.plan_name.trim(),
       data_size: newPlan.plan_name.trim(),
       validity: newPlan.validity.trim(),
@@ -221,6 +222,7 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
     setBusy(true)
     const { error } = await supabase.from('data_plans').update({
       plan_name: e.plan_name.trim(),
+      plan_type: typesFor(e.network).length ? (e.plan_type || 'SME') : null,
       data_size: e.plan_name.trim(),
       validity: (e.validity || '').trim(),
       cost_price: cost,
@@ -321,17 +323,15 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
             <div className="grid grid-cols-2 gap-x-3">
               <div className="input-group">
                 <label>Network</label>
-                <select value={newPlan.network} onChange={(e) => setNewPlan({ ...newPlan, network: e.target.value })}>
+                <select value={newPlan.network} onChange={(e) => setNewPlan({ ...newPlan, network: e.target.value, plan_type: 'SME' })}>
                   {NETWORKS.map((n) => <option key={n}>{n}</option>)}
                 </select>
               </div>
-              {newPlan.network === 'MTN' ? (
+              {typesFor(newPlan.network).length > 0 ? (
                 <div className="input-group">
                   <label>Plan type</label>
                   <select value={newPlan.plan_type} onChange={(e) => setNewPlan({ ...newPlan, plan_type: e.target.value })}>
-                    <option value="SME">SME</option>
-                    <option value="Gifting">Gifting</option>
-                    <option value="Data Share">Data Share</option>
+                    {typesFor(newPlan.network).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
                   </select>
                 </div>
               ) : <div />}
@@ -505,6 +505,13 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
                     </div>
                     <div className="grid grid-cols-2 gap-x-3">
                       <div className="input-group"><label>Plan name</label><input type="text" value={editing.plan_name} onChange={(e) => setEditing({ ...editing, plan_name: e.target.value })} /></div>
+                      {typesFor(editing.network).length > 0 && (
+                        <div className="input-group"><label>Plan type</label>
+                          <select value={editing.plan_type || 'SME'} onChange={(e) => setEditing({ ...editing, plan_type: e.target.value })}>
+                            {typesFor(editing.network).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
+                          </select>
+                        </div>
+                      )}
                       <div className="input-group"><label>Validity</label><input type="text" value={editing.validity || ''} onChange={(e) => setEditing({ ...editing, validity: e.target.value })} /></div>
                       <div className="input-group"><label>Cost price (₦)</label><input type="number" value={editing.cost_price} onChange={(e) => setEditing({ ...editing, cost_price: e.target.value })} /></div>
                       <div className="input-group"><label>Selling price (₦)</label><input type="number" value={editing.selling_price} onChange={(e) => setEditing({ ...editing, selling_price: e.target.value })} /></div>

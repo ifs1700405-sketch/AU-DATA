@@ -9,6 +9,7 @@ import ContactSettingsPanel from './ContactSettingsPanel'
 import FundingFeesPanel from './FundingFeesPanel'
 import BillsPanel from './BillsPanel'
 import PlansPanel from './PlansPanel'
+import UserRow from './UserRow'
 import ApiCustomersPanel from './ApiCustomersPanel'
 import { LayoutDashboard, Receipt, Landmark, Users, Wifi, Plug, Settings, TrendingUp, ShoppingCart, Wallet, ListChecks, Search, Pencil, Trash2, Check, X, Undo2, LogOut, UserRound, Zap, Hand, Gift, Smartphone, Plus, ArrowUpDown, Code2 } from 'lucide-react'
 import { StatusBadge, Empty, Skeleton, money } from '../components/ui'
@@ -640,22 +641,7 @@ const AdminDashboard = () => {
             </div>
             <div className="space-y-2">
               {filteredUsers.map((u) => (
-                <div key={u.id} className={`${card} flex items-center justify-between`}>
-                  <div className="flex items-center gap-3">
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy-900 text-sm font-bold text-white">
-                      {u.full_name?.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-semibold text-navy-900">{u.full_name}</p>
-                      <p className="text-xs text-navy-500">{u.phone}</p>
-                      <p className="truncate text-[11px] text-navy-400">{u.email}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-navy-900">{money(u.wallet_balance)}</p>
-                    <p className="text-[11px] text-navy-400">Balance</p>
-                  </div>
-                </div>
+                <UserRow key={u.id} u={u} onChanged={fetchUsers} />
               ))}
             </div>
           </>
