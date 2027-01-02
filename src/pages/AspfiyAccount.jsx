@@ -4,10 +4,13 @@ import { Landmark, Copy, Loader2, RefreshCw, CheckCircle2, TriangleAlert } from 
 import { useAuth } from '../context/AuthContext'
 import { callApi } from '../services/api'
 import { PrimaryButton } from '../components/ui'
+import { useSiteSettings } from '../services/siteSettings' 
+import { feeText } from '../services/fundingFees'
 
 // The customer's own Paga account number (Aspfiy). It is created once, the first time they open this tab.
 const AspfiyAccount = () => {
   const { profile, refreshProfile } = useAuth()
+  const { settings } = useSiteSettings()  
   const [account, setAccount] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -104,7 +107,7 @@ const AspfiyAccount = () => {
       </div>
       <div className="mb-5 flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
         <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
-        <span>Transfer any amount to this account and your wallet will be credited <strong>automatically!</strong></span>
+        <span>Transfer any amount to this account and your wallet will be credited <strong>automatically!</strong> {feeText(settings, 'asp')}</span>
       </div>
     </>
   )

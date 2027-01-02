@@ -7,6 +7,7 @@ import { Landmark, Smartphone, Copy, Clock, TriangleAlert, ShieldCheck, Lock, Lo
 import { PageHeader, PrimaryButton, money } from '../components/ui'
 import { useSiteSettings } from '../services/siteSettings'
 import AspfiyAccount from './AspfiyAccount'
+import { feeText } from '../services/fundingFees'
 
 const SIF_API = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api'
 
@@ -389,7 +390,7 @@ const FundWallet = () => {
                 />
                 <div className="mb-5 flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
                   <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
-                  <span>Transfer any amount to this account and your wallet will be credited <strong>automatically!</strong></span>
+                  <span>Transfer any amount to this account and your wallet will be credited <strong>automatically!</strong> {feeText(settings, 'pp')}</span>
                 </div>
               </>
             ) : (

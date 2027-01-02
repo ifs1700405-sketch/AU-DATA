@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import ProvidersPanel from './ProvidersPanel'
 import ApiKeysPanel from './ApiKeysPanel'
 import ContactSettingsPanel from './ContactSettingsPanel'
+import FundingFeesPanel from './FundingFeesPanel'
 import BillsPanel from './BillsPanel'
 import PlansPanel from './PlansPanel'
 import ApiCustomersPanel from './ApiCustomersPanel'
@@ -693,6 +694,7 @@ const AdminDashboard = () => {
         {activeTab === 'settings' && (
           <div className="space-y-4">
             <ContactSettingsPanel />
+            <FundingFeesPanel />            
 
             <BillsPanel />
 

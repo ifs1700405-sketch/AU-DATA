@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../services/supabase'
+import { callApi } from '../services/api'
 import toast from 'react-hot-toast'
 import { Smartphone, Wifi, Tv, Zap, Banknote, Wallet, History, LogOut, Copy, Eye, EyeOff, ArrowDownLeft, ChevronRight, Landmark, Plus, Receipt } from 'lucide-react'
 import BottomNav from '../components/BottomNav'
@@ -35,6 +36,16 @@ const Dashboard = () => {
   useEffect(() => {
     if (profile && !profile?.virtual_account_number) {
       autoCreateVirtualAccount()
+    }
+  }, [profile])
+  // Paga account (Aspfiy): created automatically once, the first time the dashboard opens
+  const aspTried = useRef(false)
+  useEffect(() => {
+    if (profile && !profile.aspfiy_account_number && !aspTried.current) {
+      aspTried.current = true
+      callApi('create_aspfiy_account', {})
+        .then((r) => { if (r?.status === 'success') refreshProfile() })
+        .catch(() => {})
     }
   }, [profile])
 
@@ -164,6 +175,29 @@ const Dashboard = () => {
               : '₦ ••••••'}
           </h1>
 
+          {profile?.aspfiy_account_number && (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3">
+              <div className="min-w-0">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-navy-300">
+                  Your Paga account
+                </p>
+                <p className="text-lg font-bold tracking-wider">{profile.aspfiy_account_number}</p>
+                <p className="truncate text-[11px] text-navy-300">
+                  {profile.aspfiy_account_name} • {profile.aspfiy_account_bank}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(profile.aspfiy_account_number)
+                  toast.success('Account number copied!')
+                }}
+                className="flex shrink-0 items-center gap-1.5 rounded-xl border-0 bg-white/15 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/25 active:scale-95"
+              >
+                <Copy size={13} /> Copy
+              </button>
+            </div>
+          )}
+
           {profile?.virtual_account_number ? (
             <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3">
               <div className="min-w-0">
@@ -190,7 +224,7 @@ const Dashboard = () => {
               onClick={() => navigate('/fund-wallet')}
               className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/30 bg-white/5 px-4 py-3 text-xs text-navy-200"
             >
-              <Landmark size={15} /> Tap to set up your virtual account
+              <Landmark size={15} /> Tap to set up your PalmPay account
             </button>
           )}
 

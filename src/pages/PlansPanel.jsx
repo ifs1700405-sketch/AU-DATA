@@ -156,9 +156,9 @@ const PlansPanel = ({ plans, providers = [], onChanged }) => {
   const setActive = async (ids, value) => {
     if (!ids.length) return
     setBusy(true)
-    const { error } = await supabase.from('data_plans').update({ is_active: value }).in('id', ids)
+    const { data: changed, error } = await supabase.from('data_plans').update({ is_active: value }).in('id', ids).select('id')
     setBusy(false)
-    if (error) { toast.error('Could not update. Try again.'); return }
+    if (error || !changed || changed.length === 0) { toast.error('Could not update. Make sure you are logged in as admin.'); return }
     toast.success(
       ids.length === 1
         ? value ? 'Plan is now live' : 'Plan hidden from customers'
