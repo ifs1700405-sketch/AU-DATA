@@ -175,58 +175,39 @@ const Dashboard = () => {
               : '₦ ••••••'}
           </h1>
 
-          {profile?.aspfiy_account_number && (
-            <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3">
-              <div className="min-w-0">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-navy-300">
-                  Your Paga account
-                </p>
-                <p className="text-lg font-bold tracking-wider">{profile.aspfiy_account_number}</p>
-                <p className="truncate text-[11px] text-navy-300">
-                  {profile.aspfiy_account_name} • {profile.aspfiy_account_bank}
-                </p>
+              {/* Bank accounts: one compact line each */}
+          <div className="mb-3 divide-y divide-white/10 overflow-hidden rounded-xl bg-white/10">
+            {[
+              { label: 'Paga', number: profile?.aspfiy_account_number },
+              { label: 'PalmPay', number: profile?.virtual_account_number },
+            ].map(({ label, number }) => (
+              <div key={label} className="flex items-center gap-3 px-3 py-2">
+                <span className="w-14 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-navy-300">{label}</span>
+                {number ? (
+                  <>
+                    <span className="flex-1 text-[15px] font-bold tracking-wider">{number}</span>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(number)
+                        toast.success(`${label} account number copied!`)
+                      }}
+                      aria-label={`Copy ${label} account number`}
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border-0 bg-white/15 text-white transition hover:bg-white/25 active:scale-95"
+                    >
+                      <Copy size={14} />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => navigate('/fund-wallet')}
+                    className="flex-1 border-0 bg-transparent p-0 text-left text-xs text-navy-300"
+                  >
+                    Tap to set up
+                  </button>
+                )}
               </div>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(profile.aspfiy_account_number)
-                  toast.success('Account number copied!')
-                }}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl border-0 bg-white/15 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/25 active:scale-95"
-              >
-                <Copy size={13} /> Copy
-              </button>
-            </div>
-          )}
-
-          {profile?.virtual_account_number ? (
-            <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3">
-              <div className="min-w-0">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-navy-300">
-                  Your PalmPay account
-                </p>
-                <p className="text-lg font-bold tracking-wider">{profile.virtual_account_number}</p>
-                <p className="truncate text-[11px] text-navy-300">
-                  {profile.virtual_account_name} • {profile.virtual_account_bank}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(profile.virtual_account_number)
-                  toast.success('Account number copied!')
-                }}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl border-0 bg-white/15 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/25 active:scale-95"
-              >
-                <Copy size={13} /> Copy
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => navigate('/fund-wallet')}
-              className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/30 bg-white/5 px-4 py-3 text-xs text-navy-200"
-            >
-              <Landmark size={15} /> Tap to set up your PalmPay account
-            </button>
-          )}
+            ))}
+          </div>
 
           <button
             onClick={() => navigate('/fund-wallet')}
