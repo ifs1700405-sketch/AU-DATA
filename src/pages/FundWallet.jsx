@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { Landmark, Smartphone, Copy, Clock, TriangleAlert, ShieldCheck, Lock, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react'
 import { PageHeader, PrimaryButton, money } from '../components/ui'
 import { useSiteSettings } from '../services/siteSettings'
+import AspfiyAccount from './AspfiyAccount'
 
 const SIF_API = 'https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api'
 
@@ -24,7 +25,7 @@ const FundWallet = () => {
   const [loadingAccount, setLoadingAccount] = useState(true)
   const [virtualAccount, setVirtualAccount] = useState(null)
   const [accountPending, setAccountPending] = useState(false)
-  const [method, setMethod] = useState('virtual')
+  const [method, setMethod] = useState('aspfiy')
   const [transferred, setTransferred] = useState(false)
   const [showKYC, setShowKYC] = useState(false)
   const [kycForm, setKycForm] = useState({
@@ -35,10 +36,10 @@ const FundWallet = () => {
   const quickAmounts = [1000, 2000, 3000, 4000, 5000, 10000]
 
   useEffect(() => {
-    if (profile) {
+    if (profile && method === 'virtual') {
       fetchVirtualAccount()
     }
-  }, [profile])
+  }, [profile, method])
 
   const fetchVirtualAccount = async () => {
     setLoadingAccount(true)
@@ -287,10 +288,11 @@ const FundWallet = () => {
           </p>
         </div>
 
-        <div className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-navy-50 p-1">
+        <div className="mb-5 grid grid-cols-3 gap-1 rounded-2xl bg-navy-50 p-1">
           {[
-            { id: 'virtual', label: 'Virtual account', icon: Landmark },
-            { id: 'manual', label: 'Manual transfer', icon: Smartphone },
+            { id: 'aspfiy', label: 'Paga', icon: Landmark },
+            { id: 'virtual', label: 'PalmPay', icon: Landmark },
+            { id: 'manual', label: 'Manual', icon: Smartphone },
           ].map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -402,6 +404,8 @@ const FundWallet = () => {
             )}
           </>
         )}
+
+        {method === 'aspfiy' && <AspfiyAccount />}
 
         {method === 'manual' && (
           <>

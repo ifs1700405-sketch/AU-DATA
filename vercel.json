@@ -9,6 +9,10 @@
       "destination": "https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api"
     },
     {
+      "source": "/aspfiy-webhook",
+      "destination": "https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/aspfiy-webhook"
+    },
+    {
       "source": "/api/v1/:path*",
       "destination": "https://jsbeuqdwmokmcxywdjzn.supabase.co/functions/v1/sif-api/v1/:path*"
     },
